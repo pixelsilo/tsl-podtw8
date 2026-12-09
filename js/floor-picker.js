@@ -145,8 +145,8 @@
     // ---- Pan and zoom ----
     // Rests framed on the building (less sky). Wheel, buttons and double tap zoom smoothly; drag pans
     // with inertia; two fingers pinch-zoom and pan. A drag never counts as a click on a floor.
-    // Resting view frames the building (from just above the highest roof corner to the bottom of the
-    // image), so most of the sky is cropped. Visitors can still zoom out to the whole image.
+    // Resting view fills the panel and frames the building (just above the highest roof corner down
+    // to the ground), so most of the sky is cropped. Visitors can still zoom out to the whole image.
     const topCorner = Math.min(...(data.facades || []).flatMap((fa) => fa.columns.map((c) => c.top[1])));
     const FOCUS = { x: 0, y: Math.max(0, (isFinite(topCorner) ? topCorner : 0) - H * 0.06), w: W };
     FOCUS.h = H - FOCUS.y;
@@ -167,15 +167,19 @@
     const limits = () => {
       const r = box();
       if (!r.width || !r.height) return false;
-      minS = Math.min(r.width / W, r.height / H);                 // whole image
-      restS = Math.max(minS, Math.min(r.width / FOCUS.w, r.height / FOCUS.h)); // the building
+      minS = Math.min(r.width / W, r.height / H);                 // zoomed right out: the whole image
+      // Resting: fill the panel, then zoom in a little more (up to cropping a fifth of the width)
+      // so the sky above the roofs drops off the top.
+      const cover = Math.max(r.width / W, r.height / H);
+      restS = Math.max(cover, Math.min(r.height / FOCUS.h, r.width / (W * 0.8)));
       maxS = restS * 6;
       return true;
     };
     const restView = () => {
+      // centre on the building (horizontally the image centre, vertically the roofs-to-ground band), kept in bounds
       const r = box();
-      const x = (r.width - FOCUS.w * restS) / 2 - FOCUS.x * restS;
-      const y = (r.height - FOCUS.h * restS) / 2 - FOCUS.y * restS;
+      const x = r.width / 2 - (W / 2) * restS;
+      const y = r.height / 2 - (FOCUS.y + FOCUS.h / 2) * restS;
       return [restS, ...clampFor(restS, x, y)];
     };
 
