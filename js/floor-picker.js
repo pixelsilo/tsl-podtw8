@@ -498,7 +498,12 @@
     toggle.type = "button";
     toggle.className = "fp_toggle";
     const setLabel = () => { toggle.textContent = wrap.hidden ? "Building view" : "Site plan"; };
-    toggle.addEventListener("click", () => { wrap.hidden = !wrap.hidden; setLabel(); });
+    toggle.addEventListener("click", () => {
+      wrap.hidden = !wrap.hidden;
+      setLabel();
+      // opening the site plan: refit it (cover, centred) now it's visible and sized
+      if (wrap.hidden && window.mapPz && window.mapPz.fit) requestAnimationFrame(() => window.mapPz.fit());
+    });
     setLabel();
 
     mapEl.appendChild(wrap);
