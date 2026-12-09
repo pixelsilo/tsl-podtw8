@@ -125,6 +125,6 @@ html.fp-loading .map { opacity: 0; }
   object-fit: contain !important;
 }
 .slider-gallery .w-slider-dot {
-  margin: 0 .4rem;
+  margin: 0 .4rem !important;
 }
 
