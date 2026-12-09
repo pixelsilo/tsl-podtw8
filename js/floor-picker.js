@@ -148,7 +148,7 @@
     // Resting view fills the panel and frames the building (just above the highest roof corner down
     // to the ground), so most of the sky is cropped. Visitors can still zoom out to the whole image.
     const topCorner = Math.min(...(data.facades || []).flatMap((fa) => fa.columns.map((c) => c.top[1])));
-    const FOCUS = { x: 0, y: Math.max(0, (isFinite(topCorner) ? topCorner : 0) - H * 0.06), w: W };
+    const FOCUS = { x: 0, y: Math.max(0, (isFinite(topCorner) ? topCorner : 0) - H * 0.04), w: W };
     FOCUS.h = H - FOCUS.y;
 
     let s = 1, tx = 0, ty = 0;      // what is on screen
@@ -168,10 +168,10 @@
       const r = box();
       if (!r.width || !r.height) return false;
       minS = Math.min(r.width / W, r.height / H);                 // zoomed right out: the whole image
-      // Resting: fill the panel, then zoom in a little more (up to cropping a fifth of the width)
+      // Resting: fill the panel, then zoom in a little more (up to cropping a quarter of the width)
       // so the sky above the roofs drops off the top.
       const cover = Math.max(r.width / W, r.height / H);
-      restS = Math.max(cover, Math.min(r.height / FOCUS.h, r.width / (W * 0.8)));
+      restS = Math.max(cover, Math.min(r.height / FOCUS.h, r.width / (W * 0.75)));
       maxS = restS * 6;
       return true;
     };
