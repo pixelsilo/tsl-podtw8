@@ -7,8 +7,8 @@
  *
  * The bands live in floor-bands.json next to this script, so they can be refined in
  * tools/band-editor.html without touching this file. Format: each facade lists its floors
- * bottom to top and columns of shared boundary points; a floor's band on a facade is the
- * strip between two neighbouring boundaries across every column.
+ * bottom to top, its edge lines (a bottom and a top corner each) and the floor heights as
+ * fractions of the way up; a floor's band is the strip between two heights across every edge.
  */
 (() => {
   const SELF = document.currentScript && document.currentScript.src;
@@ -18,13 +18,17 @@
   const floorUrl = (slug) => `/apartment/${slug}`;
   const apartments = (n) => `${n} apartment${n === 1 ? "" : "s"}`;
 
-  // Polygons per floor slug, built from the facade grids.
+  // A point a fraction h of the way up an edge line, from its bottom corner to its top corner.
+  const at = (col, h) => [col.bottom[0] + (col.top[0] - col.bottom[0]) * h, col.bottom[1] + (col.top[1] - col.bottom[1]) * h];
+
+  // Polygons per floor slug. Each facade has edge lines (bottom and top corners) and one set of
+  // floor heights (0 = bottom, 1 = top) shared by every edge, so floor lines always line up.
   function bandsFrom(data) {
     const out = {};
     (data.facades || []).forEach((fa) => {
       fa.floors.forEach((slug, i) => {
-        const lower = fa.columns.map((c) => c[i]);
-        const upper = fa.columns.map((c) => c[i + 1]).reverse();
+        const lower = fa.columns.map((c) => at(c, fa.heights[i]));
+        const upper = fa.columns.map((c) => at(c, fa.heights[i + 1])).reverse();
         (out[slug] = out[slug] || []).push(lower.concat(upper));
       });
     });
