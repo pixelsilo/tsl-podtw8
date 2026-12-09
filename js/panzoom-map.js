@@ -139,7 +139,8 @@
     const fit = (smooth) => {
       if (!limits()) return;
       vx = vy = 0;
-      goTo(fitS, 0, 0, smooth); // clamp centres it
+      const g = geo(); // centred (with a cover fit the plan is wider or taller than the panel)
+      goTo(fitS, (g.vw - g.w * fitS) / 2 - g.x0 * fitS, (g.vh - g.h * fitS) / 2 - g.y0 * fitS, smooth);
     };
     const zoomAt = (factor, cx, cy, smooth = true) => {
       if (!limits()) return;
