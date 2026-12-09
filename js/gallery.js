@@ -29,9 +29,9 @@
   `;
   const GRID = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="1.2"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.2"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.2"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.2"/></svg>';
 
+  // Safe to run more than once: Webflow's slider can rebuild its slides after we first run, so
+  // this re-applies the blur variables and only adds the drawer if it isn't there.
   function setup(slider) {
-    if (slider.hasAttribute("data-sg-ready")) return;
-    slider.setAttribute("data-sg-ready", "");
     const slides = [...slider.querySelectorAll(".w-slide")];
     const imgs = slides.map((s) => s.querySelector("img"));
 
@@ -45,7 +45,7 @@
     });
 
     // the drawer
-    if (slides.length < 2) return;
+    if (slides.length < 2 || slider.querySelector(":scope > .sg_toggle")) return;
     const toggle = document.createElement("button");
     toggle.type = "button";
     toggle.className = "sg_toggle";
@@ -104,9 +104,7 @@
     }
     document.querySelectorAll(".slider-gallery").forEach(setup);
   };
-  // after Webflow has built the slider (its dots), so the drawer can drive them
-  const start = () => (window.Webflow && window.Webflow.push ? window.Webflow.push(run) : run());
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start, { once: true });
-  else start();
-  window.addEventListener("load", run, { once: true });
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", run, { once: true });
+  else run();
+  window.addEventListener("load", () => { run(); setTimeout(run, 1000); }, { once: true });
 })();
