@@ -37,7 +37,6 @@
   const PIN_HOLDER_SEL    = ".pin-holder";
   const LAT_SEL           = '[axis="latitude"]';
   const LNG_SEL           = '[axis="longitude"]';
-  const LEFT_SCROLLER_SEL = ".left-scroller";
 
   // ===== Config =====
   // Base map style copied from NHG's own maps (nhghomes.com). Google ignores a
@@ -111,20 +110,6 @@
     setTimeout(() => card.classList.remove(FLASH_CLASS), 900);
   }
 
-  function scrollItemIntoViewMobileOnly(item) {
-    if (!item) return;
-    if (!isMobileLayout()) return; // mobile only
-
-    const scroller = document.querySelector(LEFT_SCROLLER_SEL);
-    if (scroller && scroller.contains(item)) {
-      const r = item.getBoundingClientRect();
-      const sr = scroller.getBoundingClientRect();
-      const target = scroller.scrollTop + (r.top - sr.top) - 24;
-      scroller.scrollTo({ top: target, behavior: "smooth" });
-    } else {
-      item.scrollIntoView({ behavior: "smooth", block: "center" });
-    }
-  }
 
   function getItemLatLng(item) {
     const holder = item.querySelector(PIN_HOLDER_SEL);
@@ -135,11 +120,6 @@
     if (lat === null || lng === null) return null;
 
     return { lat, lng };
-  }
-
-  function getCardHTML(item) {
-    const card = item.querySelector(CARD_SEL);
-    return card ? card.cloneNode(true).outerHTML : null;
   }
 
   // ===== Pins, in the style of NHG's own maps (nhghomes.com) =====
@@ -199,8 +179,239 @@
     return node;
   }
 
+  // ===== Location card (our own overlay; replaces Google's InfoWindow) =====
+  // Built from the list item: name, description, first category and the four
+  // travel times. Styled with the site's CSS variables (Pod brand).
+  const CARD_TITLE_SEL = ".card_title-text";
+  const CARD_DESC_SEL = ".card_description-text";
+  const CARD_DETAIL_SEL = ".card_detail";
+  const DEV_SUBTITLE = "Shared Ownership apartments by NHG Homes on Boston Park Road, Brentford.";
+  // Order shown on the card; matched against each travel icon's file name.
+  const MODES = [
+    { label: "Walk",    test: /walk/i },
+    { label: "Transit", test: /bus|train|transit/i },
+    { label: "Cycle",   test: /bike|cycl/i },
+    { label: "Drive",   test: /car/i }
+  ];
+
+  const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, c =>
+    ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+  function ensureCardCSS() {
+    if (document.getElementById("pod-map-card-css")) return;
+    const s = document.createElement("style");
+    s.id = "pod-map-card-css";
+    s.textContent = `
+      .pod-map-card {
+        position: absolute; transform: translate(-50%, -100%);
+        width: 300px; max-width: calc(100vw - 32px); box-sizing: border-box;
+        padding: 1.125rem 1.125rem 1rem;
+        background: var(--white-body, #f7f5ec); color: var(--copy-dark, #3b1235);
+        border-radius: calc(var(--rounding, .5rem) * 2);
+        box-shadow: 0 12px 32px rgba(25, 2, 26, .18), 0 2px 6px rgba(25, 2, 26, .12);
+        font-family: Figtree, Arial, sans-serif; font-size: 14px; line-height: 1.4;
+        cursor: default; z-index: 1000;
+        animation: pod-map-card-in .16s ease-out;
+      }
+      .pod-map-card::after {
+        content: ""; position: absolute; left: 50%; bottom: -7px; width: 14px; height: 14px;
+        background: var(--white-body, #f7f5ec); transform: translateX(-50%) rotate(45deg);
+        box-shadow: 3px 3px 4px rgba(25, 2, 26, .06);
+      }
+      @keyframes pod-map-card-in { from { opacity: 0; margin-top: 6px; } to { opacity: 1; margin-top: 0; } }
+      .pod-map-card__close {
+        position: absolute; top: 8px; right: 8px; width: 32px; height: 32px; padding: 0;
+        display: flex; align-items: center; justify-content: center;
+        border: 0; border-radius: 50%; background: transparent; color: var(--brand-main, #511b49);
+        cursor: pointer;
+      }
+      .pod-map-card__close:hover, .pod-map-card__close:focus-visible { background: rgba(81, 27, 73, .1); outline: none; }
+      .pod-map-card__cat {
+        display: inline-flex; align-items: center; gap: 6px; margin: 0 40px 8px 0;
+        font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase;
+        color: var(--brand-main, #511b49);
+      }
+      .pod-map-card__dot { width: 10px; height: 10px; border-radius: 50%; flex: none; }
+      .pod-map-card__title {
+        margin: 0 40px 6px 0; font-family: larken, Georgia, serif; font-weight: 700;
+        font-size: 1.25rem; line-height: 1.15; color: var(--brand-main, #511b49);
+      }
+      .pod-map-card__logo { display: block; height: 30px; width: auto; margin: 2px 40px 10px 0; }
+      .pod-map-card__desc { margin: 0; font-size: 14px; }
+      .pod-map-card__times {
+        list-style: none; margin: 14px 0 0; padding: 0;
+        display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px;
+      }
+      .pod-map-card__time {
+        display: flex; flex-direction: column; align-items: center; gap: 2px;
+        padding: 8px 2px 7px; border-radius: var(--rounding, .5rem);
+        background: var(--white, #fff); color: var(--brand-main, #511b49); text-align: center;
+      }
+      .pod-map-card__icon {
+        width: 22px; height: 22px; background: currentColor;
+        -webkit-mask: var(--icon) center / contain no-repeat; mask: var(--icon) center / contain no-repeat;
+      }
+      .pod-map-card__mins { font-size: 18px; font-weight: 700; line-height: 1.1; }
+      .pod-map-card__mins small { font-size: 11px; font-weight: 600; margin-left: 1px; }
+      .pod-map-card__mode { font-size: 11px; color: var(--copy-dark, #3b1235); opacity: .75; }
+
+      /* List cards on the left, in the same style as the map card */
+      .location-card.pod-list-card {
+        background: var(--white, #fff); color: var(--copy-dark, #3b1235);
+        border-radius: calc(var(--rounding, .5rem) * 2); cursor: pointer;
+        transition: box-shadow .15s ease;
+      }
+      .location-card.pod-list-card:hover { box-shadow: 0 4px 16px rgba(25, 2, 26, .1); }
+      .pod-list-card .pod-map-card__cat { margin: 0 0 4px; }
+      .pod-list-card .card_title-text {
+        font-family: larken, Georgia, serif; font-weight: 700; font-size: 1.05rem;
+        line-height: 1.2; color: var(--brand-main, #511b49);
+      }
+      .pod-list-card .card_detail-list { display: none !important; }
+      .pod-list-card .pod-map-card__times { margin: 10px 0 0; }
+      .pod-list-card .pod-map-card__time { background: var(--white-body, #f7f5ec); padding: 6px 2px 5px; }
+      .pod-list-card .pod-map-card__icon { width: 18px; height: 18px; }
+      .pod-list-card .pod-map-card__mins { font-size: 15px; }
+
+      /* The development's own card: light on dark, centred */
+      .location-card.pod-list-card--dev { background: var(--brand-main, #511b49); text-align: center; }
+      .pod-list-card--dev .card_title-div { align-items: center; padding-top: .75rem; padding-bottom: .75rem; }
+      .pod-list-card--dev .area-map-logo { filter: brightness(0) invert(1); height: 44px; width: auto; margin: 0 auto; }
+      .pod-list-card--dev .card_description-text {
+        margin-top: 6px; color: var(--white-body, #f7f5ec);
+        font-family: larken, Georgia, serif; font-size: 1rem; line-height: 1.3;
+      }
+    `;
+    document.head.appendChild(s);
+  }
+
+  function readTimes(item) {
+    const found = {};
+    item.querySelectorAll(`${CARD_SEL} ${CARD_DETAIL_SEL}`).forEach(d => {
+      const icon = d.querySelector("img")?.getAttribute("src") || "";
+      const mins = (d.textContent || "").trim();
+      if (!mins) return;
+      const mode = MODES.find(m => m.test.test(icon.split("/").pop()));
+      if (mode && !found[mode.label]) found[mode.label] = { icon, mins };
+    });
+    return MODES.filter(m => found[m.label]).map(m => ({ label: m.label, ...found[m.label] }));
+  }
+
+  function cardHTML(item) {
+    const close = `<button type="button" class="pod-map-card__close" aria-label="Close">` +
+      `<svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M1 1l12 12M13 1L1 13" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>`;
+
+    if (isDevelopmentItem(item)) {
+      const logo = item.querySelector(DEV_LOGO_SEL)?.getAttribute("src");
+      const devDesc = item.querySelector(CARD_DESC_SEL)?.textContent.trim() || DEV_SUBTITLE;
+      return close +
+        (logo ? `<img class="pod-map-card__logo" src="${esc(logo)}" alt="Pod TW8">` : `<h3 class="pod-map-card__title">Pod TW8</h3>`) +
+        `<p class="pod-map-card__desc">${esc(devDesc)}</p>`;
+    }
+
+    const name = item.querySelector(CARD_TITLE_SEL)?.textContent.trim() || "";
+    const desc = item.querySelector(CARD_DESC_SEL)?.textContent.trim() || "";
+    const cat = item.querySelector(TYPE_SEL)?.textContent.trim() || "";
+    const times = readTimes(item);
+
+    return close +
+      (cat ? `<div class="pod-map-card__cat"><span class="pod-map-card__dot" style="background:${pinColourFor(item)}"></span>${esc(cat)}</div>` : "") +
+      `<h3 class="pod-map-card__title">${esc(name)}</h3>` +
+      (desc ? `<p class="pod-map-card__desc">${esc(desc)}</p>` : "") +
+      (times.length ? timesHTML(times) : "");
+  }
+
+  function timesHTML(times) {
+    return `<ul class="pod-map-card__times" aria-label="Travel times from Pod TW8">` +
+      times.map(t =>
+        `<li class="pod-map-card__time"><span class="pod-map-card__icon" style="--icon:url('${esc(t.icon)}')" aria-hidden="true"></span>` +
+        `<span class="pod-map-card__mins">${esc(t.mins)}<small>min</small></span>` +
+        `<span class="pod-map-card__mode">${t.label}</span></li>`).join("") +
+      `</ul>`;
+  }
+
+  // Restyle the list cards on the left to match the map card: category label,
+  // Larken title and the same travel tiles. Runs again after list re-renders.
+  function decorateListCards() {
+    ensureCardCSS();
+    document.querySelectorAll(ITEM_SEL).forEach(item => {
+      const el = item.querySelector(CARD_SEL);
+      if (!el || el.classList.contains("pod-list-card")) return;
+      el.classList.add("pod-list-card");
+      if (isDevelopmentItem(item)) {
+        el.classList.add("pod-list-card--dev");
+        return;
+      }
+      const titleDiv = el.querySelector(".card_title-div");
+      const cat = item.querySelector(TYPE_SEL)?.textContent.trim();
+      if (titleDiv && cat) {
+        titleDiv.insertAdjacentHTML("afterbegin",
+          `<div class="pod-map-card__cat"><span class="pod-map-card__dot" style="background:${pinColourFor(item)}"></span>${esc(cat)}</div>`);
+      }
+      const times = readTimes(item);
+      if (titleDiv && times.length) titleDiv.insertAdjacentHTML("beforeend", timesHTML(times));
+    });
+  }
+
+  let card = null; // { overlay, el, item }
+
+  function closeCard() {
+    if (!card) return;
+    card.overlay.setMap(null);
+    card = null;
+  }
+
+  // Pan just enough that the whole card is inside the map
+  function keepCardInView() {
+    if (!card || !map) return;
+    const mapRect = map.getDiv().getBoundingClientRect();
+    const r = card.el.getBoundingClientRect();
+    const m = 16;
+    let dx = 0, dy = 0;
+    if (r.left < mapRect.left + m) dx = r.left - mapRect.left - m;
+    else if (r.right > mapRect.right - m) dx = r.right - mapRect.right + m;
+    if (r.top < mapRect.top + m) dy = r.top - mapRect.top - m;
+    else if (r.bottom > mapRect.bottom - m) dy = r.bottom - mapRect.bottom + m;
+    if (dx || dy) map.panBy(dx, dy);
+  }
+
+  function openCard(item, position, pinEl) {
+    closeCard();
+    ensureCardCSS();
+
+    const el = document.createElement("div");
+    el.className = "pod-map-card";
+    el.setAttribute("role", "dialog");
+    el.setAttribute("aria-label", item.querySelector(CARD_TITLE_SEL)?.textContent.trim() || "Pod TW8");
+    el.innerHTML = cardHTML(item);
+    el.querySelector(".pod-map-card__close").addEventListener("click", (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      closeCard();
+    });
+    google.maps.OverlayView.preventMapHitsAndGesturesFrom(el);
+
+    const pinH = pinEl ? pinEl.getBoundingClientRect().height : (isDevelopmentItem(item) ? 67 : 44);
+
+    function CardOverlay() {}
+    CardOverlay.prototype = new google.maps.OverlayView();
+    CardOverlay.prototype.onAdd = function () { this.getPanes().floatPane.appendChild(el); };
+    CardOverlay.prototype.draw = function () {
+      const p = this.getProjection()?.fromLatLngToDivPixel(position);
+      if (!p) return;
+      el.style.left = p.x + "px";
+      el.style.top = (p.y - pinH - INFO_GAP_PX) + "px";
+    };
+    CardOverlay.prototype.onRemove = function () { el.remove(); };
+
+    const overlay = new CardOverlay();
+    card = { overlay, el, item };
+    overlay.setMap(map);
+    requestAnimationFrame(() => requestAnimationFrame(keepCardInView));
+  }
+
   // ===== State =====
-  let map, infoWindow, overlays = [];
+  let map, overlays = [];
   let itemToOverlay = new WeakMap();
 
   function clearOverlays() {
@@ -216,23 +427,6 @@
     map.fitBounds(bounds, 56);
   }
 
-  // InfoWindow above top of pin (dynamic height)
-  function openInfoAbovePin(item, position, wrapEl) {
-    const html = getCardHTML(item);
-    if (!html) return;
-
-    const h = wrapEl ? wrapEl.getBoundingClientRect().height : 0;
-    const yOffset = -Math.round(h + INFO_GAP_PX);
-
-    infoWindow.setOptions({
-      pixelOffset: new google.maps.Size(0, yOffset)
-    });
-
-    infoWindow.setContent(html);
-    infoWindow.setPosition(position);
-    infoWindow.open({ map });
-  }
-
   function focusMapOnItem(item, { openInfo = true } = {}) {
     const overlay = itemToOverlay.get(item);
     if (!overlay) return;
@@ -246,7 +440,8 @@
     }
 
     if (openInfo) {
-      openInfoAbovePin(item, pos, overlay.__wrapEl || null);
+      openCard(item, pos, overlay.__wrapEl || null);
+      google.maps.event.addListenerOnce(map, "idle", keepCardInView);
     }
 
     flashCard(item);
@@ -267,21 +462,16 @@
     wrap.style.zIndex = String(baseZ || 10);
     wrap.appendChild(iconNode);
 
-    // Desktop: click opens InfoWindow + flash (NO hover)
-    // Mobile: tap scrolls + flash (NO InfoWindow)
+    // Click or tap opens the location card (tap the same pin again to close it)
     wrap.addEventListener("click", (e) => {
       e.preventDefault();
       e.stopPropagation();
 
-      if (isMobileLayout()) {
-        infoWindow && infoWindow.close();
-        scrollItemIntoViewMobileOnly(item);
-        flashCard(item);
+      if (card && card.item === item) {
+        closeCard();
         return;
       }
-
-      // desktop
-      openInfoAbovePin(item, position, wrap);
+      openCard(item, position, wrap);
       flashCard(item);
     });
 
@@ -322,14 +512,14 @@
     const listWrap = document.querySelector(LIST_WRAP_SEL);
     if (!mapEl || !listWrap || !map) return;
 
+    decorateListCards();
     const items = Array.from(listWrap.querySelectorAll(ITEM_SEL)).filter(isVisible);
 
+    // Keep an open card unless a filter hid its place (phones fire resize often)
+    if (card && !items.includes(card.item)) closeCard();
     clearOverlays();
 
-    if (!items.length) {
-      infoWindow && infoWindow.close();
-      return;
-    }
+    if (!items.length) return;
 
     const n = items.length;
 
@@ -372,7 +562,8 @@
     });
 
     window.addEventListener("resize", debounced, { passive: true });
-    map.addListener("click", () => infoWindow && infoWindow.close());
+    map.addListener("click", closeCard);
+    document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeCard(); });
 
     window.rebuildGoogleMapPins = () => rebuildOverlays({ shouldFit: true });
     window.__gmapListObserver = mo;
@@ -414,8 +605,6 @@
       fullscreenControl: false,
       styles: MAP_STYLES
     });
-
-    infoWindow = new google.maps.InfoWindow({ maxWidth: 360 });
 
     attachCardClick();
 
