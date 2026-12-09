@@ -104,8 +104,71 @@
   .fp_extra{position:absolute;left:1.25rem;bottom:1.25rem;display:flex;flex-direction:column;gap:.5rem}
   .fp_lg{display:flex;align-items:center;gap:.6rem;background:var(--brand-main,#511B49);color:#fff;text-decoration:none;font-family:Figtree,sans-serif;font-weight:500;padding:.7rem 1rem;border-radius:var(--rounding,.5rem)}
   .fp_lg:hover{background:var(--brand-contrast,#E17A61)}
+  .fp-home .m-container .map-pin{display:none}
+  .fp_site-hl{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;opacity:0;transition:opacity 250ms ease}
+  .fp_site-hl.is-on{opacity:.55}
+  .fp-home .m-container.is-hot{cursor:pointer}
+  .fp_site-tag{position:absolute;z-index:5;pointer-events:none;transform:translate(-50%,-115%);background:var(--brand-main,#511B49);color:#fff;font-family:Figtree,sans-serif;font-size:.95rem;line-height:1.2;padding:.5rem .8rem;border-radius:var(--rounding,.5rem);white-space:nowrap;opacity:0;transition:opacity 200ms}
+  .fp_site-tag b{font-family:larken,Fraunces,serif;font-weight:900;margin-right:.4rem}
+  .fp_site-tag.is-on{opacity:1}
   .fp_toggle{position:absolute;right:1rem;top:1rem;z-index:21;border:0;cursor:pointer;background:#fff;color:var(--brand-main,#511B49);font-family:Figtree,sans-serif;font-weight:500;font-size:.95rem;padding:.6rem .9rem;border-radius:var(--rounding,.5rem);box-shadow:0 2px 10px rgba(81,27,73,.18)}
   `;
+
+  // ---- Site plan (behind the "Site plan" toggle) ----
+  // Swaps in the wide site plan (surroundings faded, brand shapes run to the sides), hides the
+  // floor pins, and makes the building itself the target: hovering lights it up with a label,
+  // clicking or tapping it goes back to the building view. The highlight image has the building
+  // only, at half size, and doubles as the hit test. Both images are made by tools/site-plan-make.js.
+  const SITE = {
+    src: "images/site-plan-wide.webp", hl: "images/site-plan-building.png",
+    width: 3840, height: 2390, building: { x: 1398, y: 511, w: 1024, h: 1279 },
+  };
+  function sitePlan(mapEl, toBuilding) {
+    const mc = mapEl.querySelector(".m-container");
+    if (!mc || !SELF) return;
+    const base = SELF.replace(/js\/floor-picker\.js(\?.*)?$/, "");
+    mapEl.classList.add("fp-home");
+    Object.assign(mc.style, {
+      backgroundImage: `url("${base + SITE.src}")`, backgroundSize: "100% 100%", backgroundPosition: "0 0",
+      width: "100%", minWidth: "0", height: "auto", minHeight: "0",
+      paddingTop: `${(SITE.height / SITE.width) * 100}%`, position: "relative",
+    });
+    const hl = document.createElement("img");
+    hl.className = "fp_site-hl";
+    hl.alt = "";
+    hl.crossOrigin = "anonymous";
+    hl.src = base + SITE.hl;
+    mc.appendChild(hl);
+    const tag = document.createElement("div");
+    tag.className = "fp_site-tag";
+    tag.innerHTML = "<b>Pod TW8</b>View the building";
+    tag.style.left = `${((SITE.building.x + SITE.building.w / 2) / SITE.width) * 100}%`;
+    tag.style.top = `${(SITE.building.y / SITE.height) * 100}%`;
+    mc.appendChild(tag);
+
+    // hit test against the highlight's alpha
+    let grid = null, gw = 0, gh = 0;
+    hl.addEventListener("load", () => {
+      try {
+        const c = document.createElement("canvas");
+        gw = c.width = hl.naturalWidth; gh = c.height = hl.naturalHeight;
+        const g = c.getContext("2d");
+        g.drawImage(hl, 0, 0);
+        grid = g.getImageData(0, 0, gw, gh).data;
+      } catch (e) { grid = null; }
+    });
+    const inside = (e) => {
+      if (!grid) return false;
+      const r = mc.getBoundingClientRect();
+      const x = Math.floor(((e.clientX - r.left) / r.width) * gw), y = Math.floor(((e.clientY - r.top) / r.height) * gh);
+      return x >= 0 && y >= 0 && x < gw && y < gh && grid[(y * gw + x) * 4 + 3] > 0;
+    };
+    const set = (on) => { hl.classList.toggle("is-on", on); tag.classList.toggle("is-on", on); mc.classList.toggle("is-hot", on); };
+    mc.addEventListener("pointermove", (e) => { if (e.pointerType === "mouse" && !e.buttons) set(inside(e)); });
+    mc.addEventListener("pointerleave", () => set(false));
+    // a click (or tap) on the building goes to the building view; the viewer swallows clicks that end a drag
+    mc.addEventListener("click", (e) => { if (inside(e)) { set(false); toBuilding(); } });
+  }
 
   function build(mapEl, data) {
     if (mapEl.hasAttribute("data-fp-ready")) return;
@@ -439,6 +502,8 @@
 
     mapEl.appendChild(wrap);
     mapEl.appendChild(toggle);
+
+    sitePlan(mapEl, () => { wrap.hidden = false; setLabel(); });
   }
 
   function init() {
