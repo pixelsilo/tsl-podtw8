@@ -25,7 +25,7 @@ In Webflow the Apartment Blocks collection holds the nine floors (slugs `lower-g
 
 ## Area map data
 
-`data/local_areas.json` lists the Local Areas items: the development row (Block B, The Paragon, Boston Park Road, TW8 9RN) and 40 places, mostly from the brochure's local-area map and travel pages, with Google Maps pins, category slugs and descriptions. Each Webflow item's slug is the name slugified, or the place's `slug` where one is given. The 37 Gillingham items left over from Thatchwell Park stay archived.
+`data/local_areas.json` lists the Local Areas items: the development row (Block B, The Paragon, Boston Park Road, TW8 9RN) and 47 places, with Google Maps pins, category slugs and descriptions. The places come from the map on NHG's Pod TW8 page (https://nhghomes.com/developments/pod-tw8, minus the demolished Griffin Park and the conservatory inside Kew), the brochure's local-area and travel pages, plus nearby schools and health services. The development pin is the centre of the Block B building in OpenStreetMap. NHG's own pin is 11 m away. Google's Block B pin is on the north edge, where routing starts from Reynard Way behind the site and adds long detours. Pins for large gated places sit at an entrance, such as Kew at Elizabeth Gate. Each Webflow item's slug is the name slugified, or the place's `slug` where one is given. The 37 Gillingham items left over from Thatchwell Park stay archived.
 
 Travel times come from `data/local_area_times.py`. It uses the Google Distance Matrix API, with a weekday 09:00 departure for public transport and car. Set `GOOGLE_MAPS_API_KEY` and run it from `data/`. It writes `data/local_area_times.csv` with times keyed by slug, to patch onto the existing items.
 

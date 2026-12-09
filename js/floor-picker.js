@@ -18,6 +18,45 @@
   const floorUrl = (slug) => `/apartment/${slug}`;
   const apartments = (n) => `${n} apartment${n === 1 ? "" : "s"}`;
 
+  // Floor availability, worked out from the plot cards on the page (their floor pill and status
+  // class), unless the floor has a "Floor message" in the CMS, which then shows instead.
+  // Floor messages come from hidden [fp-floor][fp-message] elements in the Apartment Blocks list.
+  const SOON = ["coming-soon", "unreleased"], GONE = ["sold", "exchanged"];
+  function readStatus(data) {
+    const byLabel = {};
+    data.floors.forEach((f) => { byLabel[f.label.trim().toLowerCase()] = f.slug; });
+    const seen = new Set(), plots = {};
+    document.querySelectorAll('a.plot-card[href^="/plot/"]').forEach((card) => {
+      const href = card.getAttribute("href");
+      if (seen.has(href)) return;
+      seen.add(href);
+      const pill = card.querySelector(".block");
+      const slug = pill && byLabel[pill.textContent.trim().toLowerCase()];
+      if (!slug) return;
+      const st = [...card.classList].find((c) => c !== "plot-card") || "";
+      (plots[slug] = plots[slug] || []).push(st);
+    });
+    const messages = {};
+    document.querySelectorAll("[fp-floor]").forEach((el) => {
+      const m = (el.getAttribute("fp-message") || "").trim();
+      if (m) messages[el.getAttribute("fp-floor")] = m;
+    });
+    const out = {};
+    data.floors.forEach(({ slug, apartments: n }) => {
+      const list = plots[slug] || [];
+      const avail = list.filter((x) => x === "available").length;
+      let text, out_ = false;
+      if (messages[slug]) text = messages[slug];
+      else if (!list.length) text = apartments(n);
+      else if (avail) text = `${avail} of ${list.length} available`;
+      else if (list.every((x) => SOON.includes(x))) text = "Coming soon";
+      else if (list.every((x) => GONE.includes(x))) { text = "Sold out"; out_ = true; }
+      else { text = "None available"; out_ = true; }
+      out[slug] = { text, out: out_ };
+    });
+    return out;
+  }
+
   // A point a fraction h of the way up an edge line, from its bottom corner to its top corner.
   const at = (col, h) => [col.bottom[0] + (col.top[0] - col.bottom[0]) * h, col.bottom[1] + (col.top[1] - col.bottom[1]) * h];
 
@@ -55,6 +94,13 @@
   .fp_tag b{font-family:larken,Fraunces,serif;font-weight:900;margin-right:.4rem}
   .fp_title{position:absolute;left:1.25rem;top:1.25rem;background:rgba(247,245,236,.88);padding:.8rem 1rem;border-radius:var(--rounding,.5rem);font-family:larken,Fraunces,serif;font-weight:900;font-size:1.6rem;line-height:1.05;color:var(--brand-main,#511B49);max-width:14rem}
   .fp_title span{display:block;font-family:Figtree,sans-serif;font-weight:500;font-size:.95rem;margin-top:.35rem}
+  .fp_title{max-height:calc(100% - 2.5rem);overflow:auto;overscroll-behavior:contain}
+  .fp_list{list-style:none;margin:.7rem 0 0;padding:0;display:flex;flex-direction:column;gap:.1rem}
+  .fp_list a{display:flex;justify-content:space-between;align-items:baseline;gap:1rem;padding:.35rem .5rem;margin:0 -.5rem;border-radius:calc(var(--rounding,.5rem) * .6);text-decoration:none;color:var(--brand-main,#511B49);font-family:Figtree,sans-serif;font-weight:500;font-size:.9rem;line-height:1.2}
+  .fp_list a em{font-style:normal;font-weight:400;font-size:.8rem;opacity:.8;white-space:nowrap}
+  .fp_list a:hover,.fp_list a.is-active{background:var(--brand-main,#511B49);color:#fff}
+  .fp_list a.is-out em{opacity:.55}
+  .fp.is-short .fp_list{display:none}
   .fp_extra{position:absolute;left:1.25rem;bottom:1.25rem;display:flex;flex-direction:column;gap:.5rem}
   .fp_lg{display:flex;align-items:center;gap:.6rem;background:var(--brand-main,#511B49);color:#fff;text-decoration:none;font-family:Figtree,sans-serif;font-weight:500;padding:.7rem 1rem;border-radius:var(--rounding,.5rem)}
   .fp_lg:hover{background:var(--brand-contrast,#E17A61)}
@@ -93,7 +139,10 @@
     const tag = document.createElement("div");
     tag.className = "fp_tag";
 
-    const showTag = (a, label, count) => {
+    let status = {};
+    data.floors.forEach((f) => { status[f.slug] = { text: apartments(f.apartments), out: false }; });
+    const statusOf = (slug) => (status[slug] || {}).text || "";
+    const showTag = (a, label, slug) => {
       const box = a.querySelector("polygon").getBBox(); // first face: the tall block where it has one
       const m = svg.getScreenCTM();
       if (!m) return;
@@ -102,12 +151,15 @@
       p.x = box.x + box.width / 2;
       p.y = box.y + box.height / 2;
       const q = p.matrixTransform(m);
-      tag.innerHTML = `<b>${label}</b>${apartments(count)}`;
+      tag.innerHTML = `<b>${label}</b>${statusOf(slug)}`;
       tag.style.left = `${q.x - s.left}px`;
       tag.style.top = `${q.y - s.top}px`;
       tag.classList.add("is-on");
     };
     const hideTag = () => tag.classList.remove("is-on");
+    function rowOn(slug) {
+      wrap.querySelectorAll(".fp_list a").forEach((r) => r.classList.toggle("is-active", r.dataset.floor === slug));
+    }
 
     const extra = document.createElement("div");
     extra.className = "fp_extra";
@@ -118,24 +170,27 @@
         const b = document.createElement("a");
         b.className = "fp_lg";
         b.href = floorUrl(slug);
-        b.textContent = `${label} · ${apartments(count)}`;
+        b.dataset.floor = slug;
+        b.dataset.label = label;
+        b.textContent = `${label} · ${statusOf(slug)}`;
         extra.appendChild(b);
         return;
       }
       const a = document.createElementNS(NS, "a");
       a.setAttribute("href", floorUrl(slug));
       a.setAttribute("role", "listitem");
-      a.setAttribute("aria-label", `${label}, ${apartments(count)}`);
+      a.setAttribute("aria-label", `${label}, ${statusOf(slug)}`);
+      a.dataset.floor = slug;
       faces.forEach((pts) => {
         const poly = document.createElementNS(NS, "polygon");
         poly.setAttribute("class", "fp_band");
         poly.setAttribute("points", pts.map((p) => p.join(",")).join(" "));
         a.appendChild(poly);
       });
-      a.addEventListener("mouseenter", () => showTag(a, label, count));
-      a.addEventListener("focus", () => showTag(a, label, count));
-      a.addEventListener("mouseleave", hideTag);
-      a.addEventListener("blur", hideTag);
+      a.addEventListener("mouseenter", () => { showTag(a, label, slug); rowOn(slug); });
+      a.addEventListener("focus", () => { showTag(a, label, slug); rowOn(slug); });
+      a.addEventListener("mouseleave", () => { hideTag(); rowOn(null); });
+      a.addEventListener("blur", () => { hideTag(); rowOn(null); });
       svg.appendChild(a);
     });
 
@@ -221,6 +276,7 @@
     };
 
     stage.addEventListener("wheel", (e) => {
+      if (e.target.closest(".fp_title")) return; // let the floor list scroll
       e.preventDefault();
       const r = box();
       zoomAt(Math.pow(1.0018, -e.deltaY), e.clientX - r.left, e.clientY - r.top);
@@ -335,8 +391,44 @@
     const title = document.createElement("div");
     title.className = "fp_title";
     title.innerHTML = `Choose a floor<span>Select a floor to see its apartments</span>`;
+    // Floor list with each floor's availability; hovering a row lights up its band.
+    const list = document.createElement("ul");
+    list.className = "fp_list";
+    list.innerHTML = data.floors.map(({ slug, label }) =>
+      `<li><a href="${floorUrl(slug)}" data-floor="${slug}"><span>${label}</span><em></em></a></li>`).join("");
+    title.appendChild(list);
+    list.querySelectorAll("a").forEach((row) => {
+      const slug = row.dataset.floor, band = svg.querySelector(`a[data-floor="${slug}"]`);
+      const label = row.querySelector("span").textContent;
+      row.addEventListener("mouseenter", () => { if (band) { band.classList.add("is-active"); showTag(band, label, slug); } });
+      row.addEventListener("mouseleave", () => { if (band) band.classList.remove("is-active"); hideTag(); });
+    });
     stage.appendChild(title);
     if (extra.children.length) stage.appendChild(extra);
+
+    // Fill in availability now and again as the plot list loads (Finsweet loads it in pages).
+    const refresh = () => {
+      status = readStatus(data);
+      list.querySelectorAll("a").forEach((row) => {
+        const st = status[row.dataset.floor] || {};
+        row.querySelector("em").textContent = st.text || "";
+        row.classList.toggle("is-out", !!st.out);
+      });
+      svg.querySelectorAll("a[data-floor]").forEach((a) => {
+        const f = data.floors.find((x) => x.slug === a.dataset.floor);
+        if (f) a.setAttribute("aria-label", `${f.label}, ${statusOf(f.slug)}`);
+      });
+      extra.querySelectorAll("[data-floor]").forEach((b) => { b.textContent = `${b.dataset.label} · ${statusOf(b.dataset.floor)}`; });
+    };
+    refresh();
+    let pending = 0;
+    new MutationObserver((muts) => {
+      if (!muts.some((m) => m.addedNodes.length || m.removedNodes.length)) return;
+      clearTimeout(pending);
+      pending = setTimeout(refresh, 250);
+    }).observe(document.body, { childList: true, subtree: true });
+    // Hide the list when the panel is too short for it (phones); the tags still show status.
+    new ResizeObserver(() => wrap.classList.toggle("is-short", stage.clientHeight < 520)).observe(stage);
 
     const toggle = document.createElement("button");
     toggle.type = "button";
