@@ -507,9 +507,9 @@
         .map-tooltip.is-open{visibility:visible;opacity:1;transform:none;pointer-events:auto;transition:opacity 180ms ease,transform 260ms cubic-bezier(.23,1,.32,1)}
         .map-tooltip.is-moving{transition:left 200ms cubic-bezier(.23,1,.32,1),top 200ms cubic-bezier(.23,1,.32,1),opacity 180ms ease,transform 260ms cubic-bezier(.23,1,.32,1)}
         .map-tooltip .plot-card{max-width:340px;pointer-events:auto;cursor:pointer;-webkit-tap-highlight-color:transparent;box-shadow:0 10px 30px rgba(25,2,26,.22)}
-        .map-tooltip.is-sheet{left:.75rem!important;right:.75rem;top:auto!important;bottom:.75rem;transform:translateY(14px);transform-origin:bottom center}
+        .map-tooltip.is-sheet{position:fixed;left:.75rem!important;right:.75rem;top:auto!important;bottom:calc(.75rem + env(safe-area-inset-bottom,0px));transform:translateY(16px);transform-origin:bottom center}
         .map-tooltip.is-sheet.is-open{transform:none}
-        .map-tooltip.is-sheet .plot-card{max-width:none}
+        .map-tooltip.is-sheet .plot-card{max-width:none;width:100%}
         .plot_ci.is-pin-target{outline:2px solid currentColor;outline-offset:4px}
         .pin > *{pointer-events:none}
       `;
