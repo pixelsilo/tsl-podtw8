@@ -490,8 +490,9 @@
     //   and the card stays while the pointer moves onto it (click it to open the plot).
     // - Touch / pen: the first tap on a pin shows its card, a tap on the card opens the plot, tapping
     //   the same pin again or the map closes it.
-    // - Narrow panels (phones): the card docks along the bottom of the plan as a sheet instead.
-    // The mode is decided per interaction from the pointer type and the panel width, not once on load.
+    // - Stacked layout (phones: plot list above the plan): a tap on a pin scrolls the list to that
+    //   plot's card and highlights it, first restoring the list if the plan is maximised.
+    // The mode is decided per interaction from the pointer type and the layout, not once on load.
     const tip = document.createElement("div");
     tip.className = "map-tooltip";
     tip.setAttribute("role", "dialog");
@@ -507,10 +508,8 @@
         .map-tooltip.is-open{visibility:visible;opacity:1;transform:none;pointer-events:auto;transition:opacity 180ms ease,transform 260ms cubic-bezier(.23,1,.32,1)}
         .map-tooltip.is-moving{transition:left 200ms cubic-bezier(.23,1,.32,1),top 200ms cubic-bezier(.23,1,.32,1),opacity 180ms ease,transform 260ms cubic-bezier(.23,1,.32,1)}
         .map-tooltip .plot-card{max-width:340px;pointer-events:auto;cursor:pointer;-webkit-tap-highlight-color:transparent;box-shadow:0 10px 30px rgba(25,2,26,.22)}
-        .map-tooltip.is-sheet{position:fixed;left:.75rem!important;right:.75rem;top:auto!important;bottom:calc(.75rem + env(safe-area-inset-bottom,0px));transform:translateY(16px);transform-origin:bottom center}
-        .map-tooltip.is-sheet.is-open{transform:none}
-        .map-tooltip.is-sheet .plot-card{max-width:none;width:100%}
-        .plot_ci.is-pin-target{outline:2px solid currentColor;outline-offset:4px}
+        .is-pin-target .plot-card{animation:pin-target 1.6s ease}
+        @keyframes pin-target{0%,60%{box-shadow:0 0 0 3px var(--brand-main,#511B49)}100%{box-shadow:0 0 0 3px transparent}}
         .pin > *{pointer-events:none}
       `;
       document.head.appendChild(s);
@@ -556,19 +555,32 @@
       return item ? item.querySelector(CARD_SEL) : null;
     }
 
-    const asSheet = () => map.clientWidth < 600;
+    // phones: the plot list sits above the plan
+    const isStacked = () => {
+      const list = document.querySelector(".left-container"), plan = document.querySelector(".right-container");
+      if (!list || !plan) return false;
+      return plan.getBoundingClientRect().top >= list.getBoundingClientRect().top + 40;
+    };
+
+    function showInList(pinWrap) {
+      const item = findItemForPin(pinWrap);
+      if (!item) return;
+      setActivePin(pinWrap);
+      const plan = document.querySelector(".right-container");
+      const btn = document.querySelector(".expand-button");
+      const maxed = plan && plan.classList.contains("open");
+      if (maxed && btn) btn.click(); // the plan is maximised: bring the list back first
+      setTimeout(() => {
+        item.scrollIntoView({ behavior: "smooth", block: "nearest", inline: "center" });
+        item.classList.remove("is-pin-target");
+        void item.offsetWidth;
+        item.classList.add("is-pin-target");
+        setTimeout(() => item.classList.remove("is-pin-target"), 1700);
+      }, maxed ? 450 : 0);
+    }
 
     function positionTooltip(pinWrap) {
       if (!pinWrap || !pinWrap.isConnected) return;
-      // phones: dock to the bottom of the screen. It lives on <body> then, because a transformed
-      // ancestor of the plan would otherwise pin a fixed element to that ancestor instead.
-      if (asSheet()) {
-        if (tip.parentNode !== document.body) document.body.appendChild(tip);
-        tip.classList.add("is-sheet");
-        return;
-      }
-      if (tip.parentNode !== map) map.appendChild(tip);
-      tip.classList.remove("is-sheet");
 
       const pinRect = pinWrap.getBoundingClientRect();
       const mapRect = map.getBoundingClientRect();
@@ -623,18 +635,12 @@
       if (e.target.closest(".map-tooltip") || e.target.closest(PIN_WRAP_SEL)) return;
       closeTooltip();
     });
-    // on phones the card sits outside the plan, so a tap anywhere else on the page closes it
-    document.addEventListener("click", (e) => {
-      if (!tip.classList.contains("is-sheet") || !activePin) return;
-      if (e.target.closest(".map-tooltip") || e.target.closest(PIN_WRAP_SEL) || map.contains(e.target)) return;
-      closeTooltip();
-    });
     document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeTooltip(); });
 
     // Follow the pin while the plan pans or zooms (beside-pin mode only)
     const pz = window.mapPz;
     if (pz && typeof pz.on === "function") {
-      const sync = () => { if (activePin && !tip.classList.contains("is-sheet")) { tip.classList.remove("is-moving"); positionTooltip(activePin); } };
+      const sync = () => { if (activePin) { tip.classList.remove("is-moving"); positionTooltip(activePin); } };
       pz.on("zoom", sync);
       pz.on("pan", sync);
     }
@@ -642,7 +648,7 @@
 
     // Mouse: hover
     mapContainer.addEventListener("pointerover", (e) => {
-      if (e.pointerType !== "mouse") return;
+      if (e.pointerType !== "mouse" || isStacked()) return;
       const pinWrap = e.target.closest(PIN_WRAP_SEL);
       if (pinWrap) openTooltip(pinWrap);
     });
@@ -662,6 +668,7 @@
       const pinWrap = e.target.closest(PIN_WRAP_SEL);
       if (!pinWrap || e.pointerType === "touch") return;
       if (lastTapAt && performance.now() - lastTapAt < 600) return; // the tap handler below dealt with it
+      if (isStacked()) { closeTooltip(); showInList(pinWrap); return; }
       openTooltip(pinWrap);
     });
 
@@ -683,6 +690,7 @@
       e.preventDefault();
       e.stopPropagation();
       lastTapAt = performance.now();
+      if (isStacked()) { closeTooltip(); showInList(pinWrap); return; }
       if (activePin === pinWrap && tip.classList.contains("is-open")) closeTooltip();
       else openTooltip(pinWrap);
     }, true);
