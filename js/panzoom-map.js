@@ -103,7 +103,10 @@
     const limits = () => {
       const g = geo();
       if (!g.vw || !g.vh || !g.w || !g.h) return false;
-      fitS = Math.min(g.vw / g.w, g.vh / g.h);   // the whole plan fills the panel
+      // the whole plan fits the panel; with data-pz-fit="cover" on the panel it fills it instead
+      // (for artwork whose edges can be cropped, like the home page's wide site plan)
+      const cover = view.getAttribute("data-pz-fit") === "cover";
+      fitS = (cover ? Math.max : Math.min)(g.vw / g.w, g.vh / g.h);
       maxS = fitS * (opts.maxZoom || 8);
       return true;
     };

@@ -128,6 +128,7 @@
     if (!mc || !SELF) return;
     const base = SELF.replace(/js\/floor-picker\.js(\?.*)?$/, "");
     mapEl.classList.add("fp-home");
+    mapEl.setAttribute("data-pz-fit", "cover"); // the panel fills with the artwork; its edges can crop
     Object.assign(mc.style, {
       backgroundImage: `url("${base + SITE.src}")`, backgroundSize: "100% 100%", backgroundPosition: "0 0",
       width: "100%", minWidth: "0", height: "auto", minHeight: "0",
