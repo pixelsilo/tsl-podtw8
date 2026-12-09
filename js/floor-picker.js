@@ -104,6 +104,7 @@
   .fp_extra{position:absolute;left:1.25rem;bottom:1.25rem;display:flex;flex-direction:column;gap:.5rem}
   .fp_lg{display:flex;align-items:center;gap:.6rem;background:var(--brand-main,#511B49);color:#fff;text-decoration:none;font-family:Figtree,sans-serif;font-weight:500;padding:.7rem 1rem;border-radius:var(--rounding,.5rem)}
   .fp_lg:hover{background:var(--brand-contrast,#E17A61)}
+  .fp_tab,.fp_tab:hover,.fp_tab:focus{text-decoration:none}
   .fp-home .m-container .map-pin{display:none}
   .fp_site-hl{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;opacity:0;transition:opacity 250ms ease}
   .fp_site-hl.is-on{opacity:.55}
