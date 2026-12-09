@@ -40,7 +40,25 @@
   const LEFT_SCROLLER_SEL = ".left-scroller";
 
   // ===== Config =====
-  const MAP_ID = "a46b5c8b7744f234a9c71367";
+  // Base map style copied from NHG's own maps (nhghomes.com). Google ignores a
+  // styles array when a Cloud mapId is set, so this map deliberately has no mapId.
+  const MAP_STYLES = [
+    { featureType: "landscape.man_made", elementType: "geometry", stylers: [{ color: "#f7f1df" }] },
+    { featureType: "landscape.natural", elementType: "geometry", stylers: [{ color: "#d0e3b4" }] },
+    { featureType: "landscape.natural.terrain", elementType: "geometry", stylers: [{ visibility: "off" }] },
+    { featureType: "poi", elementType: "labels", stylers: [{ visibility: "off" }] },
+    { featureType: "poi.business", elementType: "all", stylers: [{ visibility: "off" }] },
+    { featureType: "poi.medical", elementType: "geometry", stylers: [{ color: "#fbd3da" }] },
+    { featureType: "poi.park", elementType: "geometry", stylers: [{ color: "#bde6ab" }] },
+    { featureType: "road", elementType: "geometry.stroke", stylers: [{ visibility: "off" }] },
+    { featureType: "road", elementType: "labels", stylers: [{ visibility: "off" }] },
+    { featureType: "road.highway", elementType: "geometry.fill", stylers: [{ color: "#ffe15f" }] },
+    { featureType: "road.highway", elementType: "geometry.stroke", stylers: [{ color: "#efd151" }] },
+    { featureType: "road.arterial", elementType: "geometry.fill", stylers: [{ color: "#ffffff" }] },
+    { featureType: "road.local", elementType: "geometry.fill", stylers: [{ color: "black" }] },
+    { featureType: "transit.station.airport", elementType: "geometry.fill", stylers: [{ color: "#cfb2db" }] },
+    { featureType: "water", elementType: "geometry", stylers: [{ color: "#a2daf2" }] }
+  ];
   const DEBOUNCE_MS = 120;
   const INFO_GAP_PX = 10;
   const FOCUS_ZOOM_DESKTOP = 15;
@@ -391,7 +409,7 @@
       mapTypeControl: true,
       streetViewControl: true,
       fullscreenControl: false,
-      mapId: MAP_ID
+      styles: MAP_STYLES
     });
 
     infoWindow = new google.maps.InfoWindow({ maxWidth: 360 });
