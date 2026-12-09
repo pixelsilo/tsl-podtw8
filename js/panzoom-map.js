@@ -24,9 +24,6 @@
     window.matchMedia &&
     window.matchMedia("(hover: hover) and (pointer: fine)").matches;
 
-  const isMobileLayout = () =>
-    window.matchMedia && window.matchMedia("(max-width: 991px)").matches;
-
   // =========================
   // Config / selectors
   // =========================
@@ -45,7 +42,6 @@
   const Y_SEL = '[axis="y"]';
 
   const DEBOUNCE_MS = 80;
-  const GAP = -4;
 
   // =========================
   // Pan / zoom viewer
@@ -489,48 +485,58 @@
     const mapStyle = getComputedStyle(map);
     if (mapStyle.position === "static") map.style.position = "relative";
 
-    // One shared tooltip (desktop only)
+    // One shared plot card for the pins.
+    // - Mouse: hovering a pin shows its card next to it; moving between pins swaps the card in place,
+    //   and the card stays while the pointer moves onto it (click it to open the plot).
+    // - Touch / pen: the first tap on a pin shows its card, a tap on the card opens the plot, tapping
+    //   the same pin again or the map closes it.
+    // - Narrow panels (phones): the card docks along the bottom of the plan as a sheet instead.
+    // The mode is decided per interaction from the pointer type and the panel width, not once on load.
     const tip = document.createElement("div");
     tip.className = "map-tooltip";
-    tip.style.position = "absolute";
-    tip.style.zIndex = "9999";
-    tip.style.display = "none";
-    tip.style.pointerEvents = "auto";
-    tip.style.userSelect = "auto";
+    tip.setAttribute("role", "dialog");
     map.appendChild(tip);
 
     if (!document.getElementById("map-tooltip-css")) {
       const s = document.createElement("style");
       s.id = "map-tooltip-css";
       s.textContent = `
-        .map-tooltip { display:none; }
-        .map-tooltip.is-open { display:block; }
-        .map-tooltip .plot-card { 
-          max-width: 340px; 
-          pointer-events: auto; 
-          cursor: pointer; 
-          -webkit-tap-highlight-color: transparent;
-        }
-        .plot_ci.is-pin-target { outline: 2px solid currentColor; outline-offset: 4px; }
-        .pin > * { pointer-events: none; }
+        .map-tooltip{position:absolute;z-index:9999;left:0;top:0;visibility:hidden;opacity:0;pointer-events:none;
+          transform:translateY(8px) scale(.97);transform-origin:var(--tip-origin,top left);
+          transition:opacity 180ms ease,transform 260ms cubic-bezier(.23,1,.32,1),visibility 0s linear 260ms}
+        .map-tooltip.is-open{visibility:visible;opacity:1;transform:none;pointer-events:auto;transition:opacity 180ms ease,transform 260ms cubic-bezier(.23,1,.32,1)}
+        .map-tooltip.is-moving{transition:left 200ms cubic-bezier(.23,1,.32,1),top 200ms cubic-bezier(.23,1,.32,1),opacity 180ms ease,transform 260ms cubic-bezier(.23,1,.32,1)}
+        .map-tooltip .plot-card{max-width:340px;pointer-events:auto;cursor:pointer;-webkit-tap-highlight-color:transparent;box-shadow:0 10px 30px rgba(25,2,26,.22)}
+        .map-tooltip.is-sheet{left:.75rem!important;right:.75rem;top:auto!important;bottom:.75rem;transform:translateY(14px);transform-origin:bottom center}
+        .map-tooltip.is-sheet.is-open{transform:none}
+        .map-tooltip.is-sheet .plot-card{max-width:none}
+        .plot_ci.is-pin-target{outline:2px solid currentColor;outline-offset:4px}
+        .pin > *{pointer-events:none}
       `;
       document.head.appendChild(s);
     }
 
     let activePin = null;
     let closeTimer = null;
+    let clearTimer = null;
 
     const stopCloseTimer = () => {
       if (closeTimer) clearTimeout(closeTimer);
       closeTimer = null;
     };
+    const setActivePin = (pinWrap) => {
+      mapContainer.querySelectorAll(`${PIN_WRAP_SEL}.is-active`).forEach((p) => p.classList.remove("is-active"));
+      if (pinWrap) pinWrap.classList.add("is-active");
+    };
 
     const closeTooltip = () => {
       stopCloseTimer();
       activePin = null;
-      tip.classList.remove("is-open");
-      tip.style.display = "none";
-      tip.innerHTML = "";
+      setActivePin(null);
+      tip.classList.remove("is-open", "is-moving");
+      // empty it after the fade so it doesn't vanish mid-animation
+      clearTimeout(clearTimer);
+      clearTimer = setTimeout(() => { if (!activePin) tip.innerHTML = ""; }, 300);
     };
 
     function findItemForPin(pinWrap) {
@@ -545,214 +551,130 @@
       return null;
     }
 
-    function scrollToItem(item) {
-      if (!item) return;
-      item.scrollIntoView({ behavior: "smooth", block: "center", inline: "nearest" });
-
-      item.classList.add("is-pin-target");
-      setTimeout(() => item.classList.remove("is-pin-target"), 1200);
-    }
-
     function findCardForPin(pinWrap) {
       const item = findItemForPin(pinWrap);
       return item ? item.querySelector(CARD_SEL) : null;
     }
 
+    const asSheet = () => map.clientWidth < 600;
+
     function positionTooltip(pinWrap) {
       if (!pinWrap || !pinWrap.isConnected) return;
+      if (asSheet()) { tip.classList.add("is-sheet"); return; }
+      tip.classList.remove("is-sheet");
 
       const pinRect = pinWrap.getBoundingClientRect();
       const mapRect = map.getBoundingClientRect();
+      const tipW = tip.offsetWidth, tipH = tip.offsetHeight;
+      const mapW = mapRect.width, mapH = mapRect.height;
+      const gap = 10;
 
-      const tipRectNow = tip.getBoundingClientRect();
-      const tipW = tipRectNow.width;
-      const tipH = tipRectNow.height;
-
-      const mapW = mapRect.width;
-      const mapH = mapRect.height;
-
-      const xRight = (pinRect.right - mapRect.left) + GAP;
-      const xLeft  = (pinRect.left - mapRect.left) - GAP - tipW;
-
-      const yTop    = (pinRect.top - mapRect.top) - GAP - tipH;
-      const yBottom = (pinRect.bottom - mapRect.top) + GAP;
-
-      // Default: bottom + right
-      let x = xRight;
-      let y = yBottom;
-
-      if (xRight + tipW > mapW) x = xLeft;
-      if (yBottom + tipH > mapH) y = yTop;
-
-      x = Math.max(0, Math.min(x, mapW - tipW));
-      y = Math.max(0, Math.min(y, mapH - tipH));
+      // beside the pin: right if it fits, else left; below if it fits, else above
+      const right = pinRect.right - mapRect.left + gap;
+      const left = pinRect.left - mapRect.left - gap - tipW;
+      const below = pinRect.top - mapRect.top;
+      const above = pinRect.bottom - mapRect.top - tipH;
+      const goRight = right + tipW <= mapW || left < 0;
+      const goDown = below + tipH <= mapH || above < 0;
+      const x = Math.max(8, Math.min(goRight ? right : left, mapW - tipW - 8));
+      const y = Math.max(8, Math.min(goDown ? below : above, mapH - tipH - 8));
 
       tip.style.left = `${x}px`;
       tip.style.top = `${y}px`;
-      tip.style.transform = "none";
+      tip.style.setProperty("--tip-origin", `${goDown ? "top" : "bottom"} ${goRight ? "left" : "right"}`);
     }
 
     function openTooltip(pinWrap) {
       stopCloseTimer();
-
-      const isOpen = tip.classList.contains("is-open");
-
-      // If the tooltip for this pin is already open, do nothing. 
-      // This ensures smooth hover even if sub-elements trigger events.
-      if (activePin === pinWrap && isOpen) {
-        return;
-      }
-
-      // If another pin is open, clear it first
-      if (isOpen) {
-        closeTooltip();
-      }
+      clearTimeout(clearTimer);
+      if (activePin === pinWrap && tip.classList.contains("is-open")) return;
 
       const card = findCardForPin(pinWrap);
       if (!card) return;
 
+      const wasOpen = tip.classList.contains("is-open");
       activePin = pinWrap;
-
+      setActivePin(pinWrap);
       tip.innerHTML = "";
       tip.appendChild(card.cloneNode(true));
-      tip.style.display = "block";
-
-      // Use requestAnimationFrame to ensure the browser has computed 
-      // the dimensions of the newly added card before positioning.
+      // already showing another pin's card: glide to the new pin instead of closing and reopening
+      tip.classList.toggle("is-moving", wasOpen);
       requestAnimationFrame(() => {
         if (activePin !== pinWrap) return;
-        tip.classList.add("is-open");
         positionTooltip(pinWrap);
+        tip.classList.add("is-open");
       });
     }
 
-    // Keep tooltip clickable and isolate from map/panzoom interactions.
-    // Using bubble phase (false) ensures that links/buttons inside the tooltip
-    // receive events before propagation is stopped.
+    // Keep the card clickable and away from the plan's pan/zoom. Bubble phase, so links inside
+    // still get the click first.
     const isolate = (e) => e.stopPropagation();
-    ["pointerdown", "pointerup", "mousedown", "mouseup", "touchstart", "touchend", "click"].forEach(ev => {
+    ["pointerdown", "pointerup", "mousedown", "mouseup", "touchstart", "touchend", "click", "wheel"].forEach((ev) => {
       tip.addEventListener(ev, isolate, false);
     });
 
-    // Click off map closes tooltip (desktop)
+    // A click or tap on the plan away from pins and the card closes it
     map.addEventListener("click", (e) => {
-      if (e.target.closest(".map-tooltip")) return;
-      if (e.target.closest(PIN_WRAP_SEL)) return;
+      if (e.target.closest(".map-tooltip") || e.target.closest(PIN_WRAP_SEL)) return;
       closeTooltip();
     });
+    document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeTooltip(); });
 
-    // Reposition on pan/zoom
+    // Follow the pin while the plan pans or zooms (beside-pin mode only)
     const pz = window.mapPz;
     if (pz && typeof pz.on === "function") {
-      const sync = () => { if (activePin) positionTooltip(activePin); };
+      const sync = () => { if (activePin && !tip.classList.contains("is-sheet")) { tip.classList.remove("is-moving"); positionTooltip(activePin); } };
       pz.on("zoom", sync);
       pz.on("pan", sync);
     }
+    new ResizeObserver(() => { if (activePin) positionTooltip(activePin); }).observe(map);
 
-    // ===== Interaction mode switch =====
-    if (!isMobileLayout()) {
-      // Desktop/Tablet (Large Screen): Tooltips
+    // Mouse: hover
+    mapContainer.addEventListener("pointerover", (e) => {
+      if (e.pointerType !== "mouse") return;
+      const pinWrap = e.target.closest(PIN_WRAP_SEL);
+      if (pinWrap) openTooltip(pinWrap);
+    });
+    const leave = (e) => {
+      if (e.pointerType !== "mouse") return;
+      const toEl = e.relatedTarget;
+      if (toEl && toEl.closest && (toEl.closest(PIN_WRAP_SEL) || toEl.closest(".map-tooltip"))) return;
+      stopCloseTimer();
+      closeTimer = setTimeout(closeTooltip, 160);
+    };
+    mapContainer.addEventListener("pointerout", (e) => { if (e.target.closest(PIN_WRAP_SEL)) leave(e); });
+    tip.addEventListener("pointerenter", stopCloseTimer);
+    tip.addEventListener("pointerleave", leave);
 
-      // Mouse Hover Support
-      mapContainer.addEventListener("pointerover", (e) => {
-        if (e.pointerType !== "mouse") return;
-        const pinWrap = e.target.closest(PIN_WRAP_SEL);
-        if (pinWrap) openTooltip(pinWrap);
-      });
+    // Mouse click on a pin (e.g. keyboard users, or a click without hover): toggle its card
+    mapContainer.addEventListener("click", (e) => {
+      const pinWrap = e.target.closest(PIN_WRAP_SEL);
+      if (!pinWrap || e.pointerType === "touch") return;
+      if (lastTapAt && performance.now() - lastTapAt < 600) return; // the tap handler below dealt with it
+      openTooltip(pinWrap);
+    });
 
-      mapContainer.addEventListener("pointerout", (e) => {
-        if (e.pointerType !== "mouse") return;
-        const leavingPin = e.target.closest(PIN_WRAP_SEL);
-        if (!leavingPin) return;
-
-        const toEl = e.relatedTarget;
-        if (toEl && (toEl.closest(PIN_WRAP_SEL) || toEl.closest(".map-tooltip"))) return;
-
-        stopCloseTimer();
-        closeTimer = setTimeout(closeTooltip, 80);
-      });
-
-      // Touch / Tap Support (Desktop Touchscreen)
-      let down = null;
-      mapContainer.addEventListener("pointerdown", (e) => {
-        if (e.pointerType === "mouse") return;
-        const pinWrap = e.target.closest(PIN_WRAP_SEL);
-        if (!pinWrap) return;
-
-        down = { pinWrap, x: e.clientX, y: e.clientY };
-        // Prevent panzoom from dragging when starting a tap on a pin
-        e.preventDefault();
-        e.stopPropagation();
-      }, true);
-
-      mapContainer.addEventListener("pointerup", (e) => {
-        if (!down) return;
-
-        const dx = Math.abs(e.clientX - down.x);
-        const dy = Math.abs(e.clientY - down.y);
-        const pinWrap = down.pinWrap;
-        down = null;
-
-        if (dx > 8 || dy > 8) return; // ignore if panned
-
-        e.preventDefault();
-        e.stopPropagation();
-
-        // For touch/tap, handle the "toggle" behavior (close if tapping the same pin).
-        if (activePin === pinWrap && tip.classList.contains("is-open")) {
-          closeTooltip();
-        } else {
-          openTooltip(pinWrap);
-        }
-      }, true);
-
-      tip.addEventListener("pointerenter", stopCloseTimer);
-      tip.addEventListener("pointerleave", (e) => {
-        if (e.pointerType !== "mouse") return;
-        stopCloseTimer();
-        closeTimer = setTimeout(closeTooltip, 80);
-      });
-    } else {
-      // Mobile Layout: tap pin -> scroll list to item (no tooltip)
-      let down = null;
-
-      mapContainer.addEventListener(
-        "pointerdown",
-        (e) => {
-          const pinWrap = e.target.closest(PIN_WRAP_SEL);
-          if (!pinWrap) return;
-
-          down = { pinWrap, x: e.clientX, y: e.clientY };
-
-          // avoid panzoom swallowing the tap
-          e.preventDefault();
-          e.stopPropagation();
-        },
-        true
-      );
-
-      mapContainer.addEventListener(
-        "pointerup",
-        (e) => {
-          if (!down) return;
-
-          const dx = Math.abs(e.clientX - down.x);
-          const dy = Math.abs(e.clientY - down.y);
-          const pinWrap = down.pinWrap;
-          down = null;
-
-          if (dx > 8 || dy > 8) return; // pan, not tap
-
-          e.preventDefault();
-          e.stopPropagation();
-
-          closeTooltip();
-          const item = findItemForPin(pinWrap);
-          scrollToItem(item);
-        },
-        true
-      );
-    }
+    // Touch / pen: tap a pin to show its card, tap again to close
+    let down = null, lastTapAt = 0;
+    mapContainer.addEventListener("pointerdown", (e) => {
+      if (e.pointerType === "mouse") return;
+      const pinWrap = e.target.closest(PIN_WRAP_SEL);
+      if (!pinWrap) return;
+      down = { pinWrap, x: e.clientX, y: e.clientY };
+      e.stopPropagation(); // a tap on a pin isn't the start of a pan
+    }, true);
+    mapContainer.addEventListener("pointerup", (e) => {
+      if (!down) return;
+      const { pinWrap } = down;
+      const moved = Math.abs(e.clientX - down.x) > 8 || Math.abs(e.clientY - down.y) > 8;
+      down = null;
+      if (moved) return;
+      e.preventDefault();
+      e.stopPropagation();
+      lastTapAt = performance.now();
+      if (activePin === pinWrap && tip.classList.contains("is-open")) closeTooltip();
+      else openTooltip(pinWrap);
+    }, true);
 
     window.closeMapTooltip = closeTooltip;
   }
