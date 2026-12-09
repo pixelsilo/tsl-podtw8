@@ -560,7 +560,14 @@
 
     function positionTooltip(pinWrap) {
       if (!pinWrap || !pinWrap.isConnected) return;
-      if (asSheet()) { tip.classList.add("is-sheet"); return; }
+      // phones: dock to the bottom of the screen. It lives on <body> then, because a transformed
+      // ancestor of the plan would otherwise pin a fixed element to that ancestor instead.
+      if (asSheet()) {
+        if (tip.parentNode !== document.body) document.body.appendChild(tip);
+        tip.classList.add("is-sheet");
+        return;
+      }
+      if (tip.parentNode !== map) map.appendChild(tip);
       tip.classList.remove("is-sheet");
 
       const pinRect = pinWrap.getBoundingClientRect();
@@ -614,6 +621,12 @@
     // A click or tap on the plan away from pins and the card closes it
     map.addEventListener("click", (e) => {
       if (e.target.closest(".map-tooltip") || e.target.closest(PIN_WRAP_SEL)) return;
+      closeTooltip();
+    });
+    // on phones the card sits outside the plan, so a tap anywhere else on the page closes it
+    document.addEventListener("click", (e) => {
+      if (!tip.classList.contains("is-sheet") || !activePin) return;
+      if (e.target.closest(".map-tooltip") || e.target.closest(PIN_WRAP_SEL) || map.contains(e.target)) return;
       closeTooltip();
     });
     document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeTooltip(); });
