@@ -3,7 +3,8 @@
  * Shows the exterior CGI over the home page map panel with one clickable band per floor.
  * Clicking a floor opens its floor page (/apartment/<slug>), which shows the level plan and its plots.
  * Floors with no band in the CGI (the lower ground floor) get their own button.
- * A toggle switches between this building view and the site plan underneath.
+ * It lives in the home page's Building tab (Webflow tab right-tabs_building); the Site plan tab
+ * (right-tabs_site-plan) holds the site plan, which this file restyles (see sitePlan()).
  *
  * The bands live in floor-bands.json next to this script, so they can be refined in
  * tools/band-editor.html without touching this file. Format: each facade lists its floors
@@ -104,7 +105,6 @@
   .fp_extra{position:absolute;left:1.25rem;bottom:1.25rem;display:flex;flex-direction:column;gap:.5rem}
   .fp_lg{display:flex;align-items:center;gap:.6rem;background:var(--brand-main,#511B49);color:#fff;text-decoration:none;font-family:Figtree,sans-serif;font-weight:500;padding:.7rem 1rem;border-radius:var(--rounding,.5rem)}
   .fp_lg:hover{background:var(--brand-contrast,#E17A61)}
-  .fp_tab,.fp_tab:hover,.fp_tab:focus{text-decoration:none}
   .fp-home .m-container .map-pin{display:none}
   .fp_site-hl{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;opacity:0;transition:opacity 250ms ease}
   .fp_site-hl.is-on{opacity:.55}
@@ -495,82 +495,74 @@
     // Hide the list when the panel is too short for it (phones); the tags still show status.
     new ResizeObserver(() => wrap.classList.toggle("is-short", stage.clientHeight < 520)).observe(stage);
 
-    // Building / Site plan switch. It lives in the panel's own tab bar (as two tabs in place of
-    // Webflow's single "Map" tab), so it reads as part of the interface; if the bar isn't there it
-    // falls back to a button in the panel.
-    const views = { building: () => { wrap.hidden = false; }, site: () => {
-      wrap.hidden = true;
-      // refit the site plan (cover, centred) now it's visible and sized
-      if (window.mapPz && window.mapPz.fit) requestAnimationFrame(() => window.mapPz.fit());
-    } };
-    const ICONS = {
-      building: '<svg width="100%" height="100%" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" display="block" aria-hidden="true"><path d="M3.5 20.5V8.5l7-3.5v15.5M10.5 20.5h10V10l-6-2.5"/><path d="M6.5 10.5v.01M6.5 13.5v.01M6.5 16.5v.01M14 12.5h3.5M14 15.5h3.5" stroke-linecap="round"/><path d="M2 20.5h20" stroke-linecap="round"/></svg>',
-      site: '<svg width="100%" height="100%" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" display="block" aria-hidden="true"><path d="M3 6.5l6-2.5 6 2.5 6-2.5v13.5L15 20l-6-2.5L3 20z"/><path d="M9 4v13.5M15 6.5V20"/></svg>',
-    };
-    const menu = mapEl.closest(".w-tabs") && mapEl.closest(".w-tabs").querySelector(":scope > .w-tab-menu");
-    let setView;
-    if (menu) {
-      menu.querySelectorAll(".w-tab-link").forEach((a) => { a.style.display = "none"; });
-      const make = (key, label) => {
-        const a = document.createElement("a");
-        a.href = "#";
-        a.className = "tab-link w-inline-block fp_tab";
-        a.setAttribute("role", "tab");
-        a.dataset.view = key;
-        a.innerHTML = `<div class="icon-square-1-5rem">${ICONS[key]}</div><div>${label}</div>`;
-        a.addEventListener("click", (e) => { e.preventDefault(); setView(key); });
-        menu.appendChild(a);
-        return a;
-      };
-      const tabs = [make("building", "Building"), make("site", "Site plan")];
-      setView = (key) => {
-        tabs.forEach((t) => { const on = t.dataset.view === key; t.classList.toggle("w--current", on); t.setAttribute("aria-selected", on); });
-        views[key]();
-      };
+    // Building / Site plan are real Webflow tabs on the home page (right-tabs_building, the default,
+    // and right-tabs_site-plan). The building view lives in the Building pane; the site plan stays
+    // in the Site plan pane's .map. Without that pane it falls back to covering .map with a toggle.
+    const pane = buildingPane();
+    const tabLink = (name) => document.querySelector(`.w-tab-link[data-w-tab="${name}"]`);
+    let toBuilding;
+    if (pane) {
+      if (getComputedStyle(pane).position === "static") pane.style.position = "relative";
+      pane.appendChild(wrap);
+      toBuilding = () => { const t = tabLink("right-tabs_building"); if (t) t.click(); };
+      const siteTab = tabLink("right-tabs_site-plan");
+      // refit the site plan (cover, centred) once its pane is showing
+      if (siteTab) siteTab.addEventListener("click", () => setTimeout(() => window.mapPz && window.mapPz.fit && window.mapPz.fit(), 60));
     } else {
       const toggle = document.createElement("button");
       toggle.type = "button";
       toggle.className = "fp_toggle";
-      setView = (key) => { views[key](); toggle.textContent = key === "site" ? "Building view" : "Site plan"; };
-      toggle.addEventListener("click", () => setView(wrap.hidden ? "building" : "site"));
+      const setView = (site) => {
+        wrap.hidden = site;
+        toggle.textContent = site ? "Building view" : "Site plan";
+        if (site && window.mapPz && window.mapPz.fit) requestAnimationFrame(() => window.mapPz.fit());
+      };
+      toggle.addEventListener("click", () => setView(!wrap.hidden));
+      mapEl.appendChild(wrap);
       mapEl.appendChild(toggle);
+      setView(false);
+      toBuilding = () => setView(false);
     }
-
-    mapEl.appendChild(wrap);
-    setView("building"); // the building view always opens first
-    sitePlan(mapEl, () => setView("building"));
+    sitePlan(mapEl, toBuilding);
 
     // Reveal the panel once the building image has loaded and the view has settled, so nothing
-    // jumps into place on first load (the panel starts hidden; see init()).
+    // jumps into place on first load (it starts hidden; see init() and css/styles.css).
     const img = layer.querySelector("img");
     Promise.all([img.decode ? img.decode().catch(() => {}) : null, document.fonts ? document.fonts.ready : null]).then(() =>
       requestAnimationFrame(() => requestAnimationFrame(() => {
         if (!touched) rest(false);
-        mapEl.classList.remove("fp-loading");
-        document.documentElement.classList.remove("fp-loading");
+        reveal();
       })));
   }
+
+  const buildingPane = () => document.querySelector('.w-tab-pane[data-w-tab="right-tabs_building"]');
+  // the home map area (Building pane and the site plan's .map) starts hidden, then fades in
+  const fading = () => [document.querySelector(".map"), buildingPane()].filter(Boolean);
+  const reveal = () => {
+    fading().forEach((el) => el.classList.remove("fp-loading"));
+    document.documentElement.classList.remove("fp-loading");
+  };
 
   function init() {
     // Home page only: the floor pages use the same map panel for their level plan.
     if (location.pathname.replace(/\/+$/, "") !== "") return;
     const mapEl = document.querySelector(".map");
     if (!mapEl || !DATA_URL) return;
-    // keep the panel hidden until the building view is ready, then fade it in
     if (!document.getElementById("fp-load-style")) {
       const st = document.createElement("style");
       st.id = "fp-load-style";
-      st.textContent = ".map.fp-loading{opacity:0}";
+      st.textContent = ".fp-loading{opacity:0}";
       document.head.appendChild(st);
     }
-    mapEl.classList.add("fp-loading");
-    mapEl.style.transition = "opacity 500ms ease, background-color 300ms ease"; // inline: the plan viewer's CSS sets its own transition
-    const show = () => { mapEl.classList.remove("fp-loading"); document.documentElement.classList.remove("fp-loading"); };
-    setTimeout(show, 5000); // never leave it hidden
+    fading().forEach((el) => {
+      el.classList.add("fp-loading");
+      el.style.transition = "opacity 500ms ease, background-color 300ms ease"; // inline: the plan viewer's CSS sets its own transition
+    });
+    setTimeout(reveal, 5000); // never leave it hidden
     fetch(DATA_URL)
       .then((r) => (r.ok ? r.json() : Promise.reject(r.status)))
       .then((data) => build(mapEl, data))
-      .catch((e) => { show(); console.warn("[floor-picker] could not load floor-bands.json", e); });
+      .catch((e) => { reveal(); console.warn("[floor-picker] could not load floor-bands.json", e); });
   }
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init, { once: true });

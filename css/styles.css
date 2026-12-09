@@ -99,10 +99,11 @@
   font-size: .65rem;
 }
 
-/* Home page: the map panel stays hidden until the building view has loaded and settled, then
-   floor-picker.js fades it in. The site head adds html.fp-loading on the home page before the
+/* Home page: the Building pane and the site plan stay hidden until the building view has loaded
+   and settled, then floor-picker.js fades them in. The site head adds html.fp-loading on the home page before the
    first paint, so the old site plan never flashes. */
-html.fp-loading .map { opacity: 0; }
+html.fp-loading .map,
+html.fp-loading .w-tab-pane[data-w-tab="right-tabs_building"] { opacity: 0; }
 
 /* Gallery slider: each image shown whole (fit) over a blurred copy of itself that fills the
    frame (js/gallery.js sets --sg-bg on each slide's CMS item), and more space between the dots.
