@@ -70,12 +70,9 @@
     document.head.appendChild(s);
   }
 
-  function initPanZoom() {
-    const mapFlex = document.querySelector(MAP_FLEX_SEL);
-    const view = mapFlex && mapFlex.closest(MAP_SEL);
-    const content = mapFlex && mapFlex.querySelector(MAP_CONTAINER_SEL);
-    if (!mapFlex || !view || !content) return null;
-
+  // view: the panel (clips); mover: the element that is transformed; content: the box to fit
+  // (inside mover, or mover itself). opts: maxZoom (times the fitted size), fitLabel, bgUrl.
+  function createViewer(view, mover, content, opts = {}) {
     injectViewerCss();
     view.classList.add("pz-ready");
     if (getComputedStyle(view).position === "static") view.style.position = "relative";
@@ -93,7 +90,7 @@
       vw: view.clientWidth, vh: view.clientHeight,
       x0: content.offsetLeft, y0: content.offsetTop, w: content.offsetWidth, h: content.offsetHeight,
     });
-    const apply = () => { mapFlex.style.transform = `translate3d(${tx}px,${ty}px,0) scale(${s})`; emit(); };
+    const apply = () => { mover.style.transform = `translate3d(${tx}px,${ty}px,0) scale(${s})`; emit(); };
     const clampFor = (sc, x, y) => {
       const g = geo(), w = g.w * sc, h = g.h * sc, left = -g.x0 * sc, top = -g.y0 * sc;
       return [
@@ -105,7 +102,7 @@
       const g = geo();
       if (!g.vw || !g.vh || !g.w || !g.h) return false;
       fitS = Math.min(g.vw / g.w, g.vh / g.h);   // the whole plan fills the panel
-      maxS = fitS * 8;
+      maxS = fitS * (opts.maxZoom || 8);
       return true;
     };
 
@@ -238,11 +235,11 @@
     const stopPanOnAnchors = (e) => {
       if (e.target && e.target.closest && e.target.closest("a")) e.stopImmediatePropagation();
     };
-    mapFlex.addEventListener("pointerdown", stopPanOnAnchors, true);
+    mover.addEventListener("pointerdown", stopPanOnAnchors, true);
 
     const zoom = document.createElement("div");
     zoom.className = "pz_zoom";
-    zoom.innerHTML = `<button type="button" aria-label="Zoom in">+</button><button type="button" aria-label="Zoom out">−</button><button type="button" class="pz_fit" aria-label="Show the whole plan">Fit</button>`;
+    zoom.innerHTML = `<button type="button" aria-label="Zoom in">+</button><button type="button" aria-label="Zoom out">−</button><button type="button" class="pz_fit" aria-label="${opts.fitLabel || "Show the whole plan"}">Fit</button>`;
     const [zin, zout, zfit] = zoom.querySelectorAll("button");
     zin.addEventListener("click", () => zoomAt(1.5));
     zout.addEventListener("click", () => zoomAt(1 / 1.5));
@@ -261,7 +258,7 @@
 
     // Match the panel to the plan image's own background, so there's no visible edge. Only when
     // all four corners of the image are the same colour (a padded plan, not a full-bleed picture).
-    const bg = (getComputedStyle(content).backgroundImage.match(/url\(["']?(.+?)["']?\)/) || [])[1];
+    const bg = opts.bgUrl || (getComputedStyle(content).backgroundImage.match(/url\(["']?(.+?)["']?\)/) || [])[1];
     // The CSS background is fetched without CORS; ask for our own copy (a separate cache entry) so
     // the canvas can read it, and try once more if that fails.
     const sample = (tries) => {
@@ -291,10 +288,43 @@
       fit: () => { touched = false; fit(true); },
     };
     fit(false);
+    return api;
+  }
 
+  function initPanZoom() {
+    const mapFlex = document.querySelector(MAP_FLEX_SEL);
+    const view = mapFlex && mapFlex.closest(MAP_SEL);
+    const content = mapFlex && mapFlex.querySelector(MAP_CONTAINER_SEL);
+    if (!mapFlex || !view || !content) return null;
+    const api = createViewer(view, mapFlex, content);
     // Debug handle (kept)
     window.mapPz = api;
     return api;
+  }
+
+  // Plot page floor plan (Plot media > Floorplan tab): the same viewer on the floor plan image,
+  // so it can be zoomed and moved in place (no lightbox), on desktop and touch.
+  function initFloorplanViewer() {
+    const holder = document.querySelector('.w-tab-pane[data-w-tab="right-tabs_floorplan"] .tab-content_holder');
+    const img = holder && holder.querySelector("img");
+    if (!img || holder.querySelector(".pz-fp")) return;
+    img.loading = "eager";
+    const start = () => {
+      const w = img.naturalWidth, h = img.naturalHeight;
+      if (!w || !h) return;
+      const mover = document.createElement("div");
+      mover.className = "pz-fp";
+      mover.style.cssText = `position:absolute;left:0;top:0;width:${w}px;height:${h}px`;
+      img.style.cssText = "display:block;width:100%;height:100%;max-width:none;object-fit:fill;-webkit-user-drag:none;user-select:none";
+      img.draggable = false;
+      holder.appendChild(mover);
+      mover.appendChild(img);
+      holder.style.overflow = "hidden";
+      holder.style.height = holder.style.height || "100%";
+      createViewer(holder, mover, mover, { maxZoom: 6, fitLabel: "Show the whole floor plan", bgUrl: img.currentSrc || img.src });
+    };
+    if (img.complete && img.naturalWidth) start();
+    else img.addEventListener("load", start, { once: true });
   }
 
   // =========================
@@ -726,6 +756,7 @@
   // =========================
   ready(() => {
     initPanZoom();
+    initFloorplanViewer();
     initPinObservers();
     initInverseScalingListener();
 
