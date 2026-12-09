@@ -143,8 +143,8 @@
     stage.appendChild(tag);
 
     // ---- Pan and zoom ----
-    // Opens fitted so the whole image shows. Wheel, pinch or the buttons zoom; drag pans.
-    // A drag never counts as a click on a floor.
+    // Rests framed on the building (less sky). Wheel, buttons and double tap zoom smoothly; drag pans
+    // with inertia; two fingers pinch-zoom and pan. A drag never counts as a click on a floor.
     // Resting view frames the building (from just above the highest roof corner to the bottom of the
     // image), so most of the sky is cropped. Visitors can still zoom out to the whole image.
     const topCorner = Math.min(...(data.facades || []).flatMap((fa) => fa.columns.map((c) => c.top[1])));
