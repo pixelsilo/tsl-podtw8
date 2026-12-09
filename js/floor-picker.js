@@ -31,14 +31,14 @@
   .fp[hidden]{display:none}
   .fp_stage{position:relative;width:100%;height:100%}
   .fp_img,.fp_svg{position:absolute;inset:0;width:100%;height:100%}
-  .fp_img{object-fit:contain}
+  .fp_img{object-fit:cover;object-position:100% 50%}
   .fp_band{fill:var(--brand-contrast,#E17A61);fill-opacity:0;stroke:#fff;stroke-opacity:0;stroke-width:2;cursor:pointer;transition:fill-opacity 300ms cubic-bezier(.23,1,.32,1)}
   .fp_svg a:hover .fp_band,.fp_svg a:focus-visible .fp_band,.fp_svg a.is-active .fp_band{fill-opacity:.6;stroke-opacity:.9}
   .fp_svg a:focus{outline:none}
   .fp_tag{position:absolute;pointer-events:none;transform:translate(-50%,-120%);background:var(--brand-main,#511B49);color:#fff;font-family:Figtree,sans-serif;font-size:.95rem;line-height:1.2;padding:.45rem .75rem;border-radius:var(--rounding,.5rem);white-space:nowrap;opacity:0;transition:opacity 200ms}
   .fp_tag.is-on{opacity:1}
   .fp_tag b{font-family:Fraunces,serif;font-weight:900;margin-right:.4rem}
-  .fp_title{position:absolute;left:1.25rem;top:1.25rem;font-family:Fraunces,serif;font-weight:900;font-size:1.6rem;line-height:1.05;color:var(--brand-main,#511B49);max-width:14rem}
+  .fp_title{position:absolute;left:1.25rem;top:1.25rem;background:rgba(247,245,236,.88);padding:.8rem 1rem;border-radius:var(--rounding,.5rem);font-family:Fraunces,serif;font-weight:900;font-size:1.6rem;line-height:1.05;color:var(--brand-main,#511B49);max-width:14rem}
   .fp_title span{display:block;font-family:Figtree,sans-serif;font-weight:500;font-size:.95rem;margin-top:.35rem}
   .fp_lg{position:absolute;left:1.25rem;bottom:1.25rem;display:flex;align-items:center;gap:.6rem;background:var(--brand-main,#511B49);color:#fff;text-decoration:none;font-family:Figtree,sans-serif;font-weight:500;padding:.7rem 1rem;border-radius:var(--rounding,.5rem)}
   .fp_lg:hover{background:var(--brand-contrast,#E17A61)}
@@ -67,7 +67,8 @@
     const svg = document.createElementNS(NS, "svg");
     svg.setAttribute("class", "fp_svg");
     svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
-    svg.setAttribute("preserveAspectRatio", "xMidYMid meet");
+    // Matches the image's object-fit: cover anchored right, so the tower (right side) is never cropped.
+    svg.setAttribute("preserveAspectRatio", "xMaxYMid slice");
     svg.setAttribute("role", "list");
     svg.setAttribute("aria-label", "Floors");
 

@@ -15,13 +15,13 @@ Files are plain scripts with no build step. They are served by jsDelivr, pinned 
 
 **Webflow site:** `6b1897dc47fef8fd812bf3f6`, staging at https://podtw8.webflow.io (no custom domain yet).
 
-**Current release:** tag `v1.0.0`, identical to Thatchwell Park's code. Published to webflow.io on 9 Dec 2026.
+**Current release:** tag `v1.1.0` (adds `floor-picker.js`). Published to webflow.io on 9 Dec 2026.
 
 ## Plot data
 
 `data/build_plots.py` holds the 179 plots transcribed from the Block B floorplan PDFs (Studios V6a, 1 bed V5, 2 bed V6a): one row per layout with its sq m, sq ft and plots by floor. Run `python data/build_plots.py` from `data/` to rebuild `data/plots.csv`. It checks that plots 1 to 179 are each present exactly once.
 
-In Webflow every plot is linked to the one Apartment Block, "Croyde Court", with tenure Shared Ownership and availability Coming Soon. Each plot's floorplan image is its layout's sheet from the PDFs (`pod-tw8-layout-NN.webp`, where NN is the layout number in `build_plots.py`). Prices and per-plot availability are not in the PDFs and need the client's price list.
+In Webflow the Apartment Blocks collection holds the nine floors (slugs `lower-ground`, `ground`, `first` … `seventh`), Saxon Wharf style. Each floor has a Level Plan cropped from the Apartment Locators pages of the floorplan PDFs, with the printed plot numbers removed. Every plot is linked to its floor, and its x/y pin is where its number sits on that plate in the PDF. Every plot has tenure Shared Ownership and availability Coming Soon. Each plot's floorplan image is its layout's sheet from the PDFs (`pod-tw8-layout-NN.webp`, where NN is the layout number in `build_plots.py`). Prices and per-plot availability are not in the PDFs and need the client's price list.
 
 ## Brand
 
@@ -32,7 +32,8 @@ From the NHG brochure: plum `#511B49`, coral `#E17A61`, sky `#A7CDDF`, lilac `#C
 | File | Loaded on | What it does |
 |---|---|---|
 | `css/styles.css` | All pages (site head) | Small style fixes |
-| `js/panzoom-map.js` | All pages (site footer) | Site plan pan/zoom, map pins from the CMS lists, tooltips. Still Lloyd Park's map logic and needs adapting to Pod TW8's plan |
+| `js/floor-picker.js` | Home page (site footer, runs on `/` only) | Covers the home page map panel with the exterior CGI and one clickable band per floor (Ground to 7th), linking to each floor page. Lower Ground gets its own button because it isn't visible in the CGI. A toggle shows the site plan underneath |
+| `js/panzoom-map.js` | All pages (site footer) | Pan/zoom map with pins from the CMS lists. On the home page it draws the floor pins on the site plan; on a floor page it draws that floor's plot pins on its Level Plan. Plots and floors without x/y are skipped |
 | `js/navbar.js` | All pages | Nav behaviour |
 | `js/compare.js` | All pages | Compare plots |
 | `js/core.js` | All pages | 3D Vista relopen, price formatting |
