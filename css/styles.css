@@ -105,13 +105,14 @@
 html.fp-loading .map { opacity: 0; }
 
 /* Gallery slider: each image shown whole (fit) over a blurred copy of itself that fills the
-   frame (js/gallery.js sets --sg-bg), and more space between the dots. */
-.slider-gallery .slider-gallery_lightbox {
+   frame (js/gallery.js sets --sg-bg on each slide's CMS item), and more space between the dots.
+   The Webflow lightbox was removed; js/gallery.js adds a thumbnail drawer instead. */
+.slider-gallery .w-slide > .w-dyn-item {
   position: relative;
-  display: block;
   overflow: hidden;
+  height: 100%;
 }
-.slider-gallery .slider-gallery_lightbox::before {
+.slider-gallery .w-slide > .w-dyn-item::before {
   content: "";
   position: absolute;
   inset: -8%;
