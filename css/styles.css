@@ -6,3 +6,42 @@
   width: 100%;
   max-width: 100%;
 }
+
+/* Wide uppercase labels. NHG uses Freizeit 120 here; Archivo Expanded (600/700,
+   uploaded in Webflow Site settings > Fonts) stands in until there is a web
+   licence for Freizeit. */
+.nav_link {
+  font-family: "Archivo Expanded", Verdana, sans-serif;
+  font-weight: 700;
+  font-size: .8rem;
+  letter-spacing: .01em;
+  text-transform: uppercase;
+}
+.fs_nav_link {
+  font-family: "Archivo Expanded", Verdana, sans-serif;
+  font-weight: 600;
+  font-size: .95rem;
+  letter-spacing: .02em;
+  line-height: 1.8;
+  text-transform: uppercase;
+}
+#wf-form-type .w-form-label {
+  font-family: "Archivo Expanded", Verdana, sans-serif;
+  font-weight: 600;
+  font-size: .7rem;
+  letter-spacing: .02em;
+  text-transform: uppercase;
+}
+.pod-map-card .pod-map-card__cat,
+.pod-map-card .pod-map-card__mode,
+.pod-list-card .pod-map-card__cat,
+.pod-list-card .pod-map-card__mode {
+  font-family: "Archivo Expanded", Verdana, sans-serif;
+  font-weight: 700;
+  letter-spacing: .03em;
+  text-transform: uppercase;
+}
+.pod-map-card .pod-map-card__mode,
+.pod-list-card .pod-map-card__mode {
+  font-size: 9px;
+}
