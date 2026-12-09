@@ -75,6 +75,8 @@
   function createViewer(view, mover, content, opts = {}) {
     injectViewerCss();
     view.classList.add("pz-ready");
+    mover.style.transformOrigin = "0 0";
+    mover.style.willChange = "transform";
     if (getComputedStyle(view).position === "static") view.style.position = "relative";
 
     const handlers = { zoom: [], pan: [] };
