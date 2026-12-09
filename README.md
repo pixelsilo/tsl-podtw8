@@ -15,7 +15,7 @@ Files are plain scripts with no build step. They are served by jsDelivr, pinned 
 
 **Webflow site:** `6b1897dc47fef8fd812bf3f6`, staging at https://podtw8.webflow.io (no custom domain yet).
 
-**Current release:** tag `v1.6.0` (site and floor plans use the same viewer as the building view: open fitted, eased zoom, pan inertia, pinch, panel colour matched to the plan). Published to webflow.io on 9 Dec 2026.
+**Current release:** tag `v1.6.1` (site and floor plans use the same viewer as the building view: open fitted, eased zoom, pan inertia, pinch, panel colour matched to the plan). Published to webflow.io on 9 Dec 2026.
 
 ## Plot data
 
