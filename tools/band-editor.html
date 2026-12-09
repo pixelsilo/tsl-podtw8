@@ -74,6 +74,11 @@
       <button id="delCol" disabled>Delete edge</button>
     </div>
     <div class="row" style="margin-top:6px">
+      <select id="belowFloor" title="Floor to add under this face"></select>
+      <button id="addBelow" disabled title="Extends the edges down by the bottom floor's height and adds the chosen floor there, keeping the perspective">Add floor below</button>
+      <button id="delBelow" disabled title="Removes the bottom floor and moves the bottom corners up to meet the next floor">Remove bottom floor</button>
+    </div>
+    <div class="row" style="margin-top:6px">
       <button id="even" disabled title="Space the floors evenly between the bottom and top corners">Even out floors</button>
       <label class="hint" title="Gives the top floor extra height for the parapet when evening out">Top floor extra <input id="parapet" type="number" value="0" min="0" max="2" step="0.05" style="width:4.5em"> floors</label>
     </div>
@@ -190,6 +195,12 @@
     const none = !sel;
     $('#addCol').disabled = $('#even').disabled = none;
     $('#delCol').disabled = none || sel.kind !== 'corner';
+    // floors not yet on the selected face can be added underneath it
+    const fa = sel && data.facades[sel.f];
+    const free = fa ? data.floors.filter((f) => !fa.floors.includes(f.slug)) : [];
+    $('#belowFloor').innerHTML = free.map((f) => `<option value="${f.slug}">${f.label}</option>`).join('') || '<option value="">(select a face)</option>';
+    $('#addBelow').disabled = !free.length;
+    $('#delBelow').disabled = !fa || fa.floors.length < 2;
   }
 
   function el(tag, attrs, parent) { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); parent && parent.appendChild(e); return e; }
@@ -322,6 +333,33 @@
     if (fa.columns.length <= 2) return say('A face needs at least 2 edges.');
     fa.columns.splice(sel.c, 1); sel = null; save(); sidebar(); draw(); say('Edge deleted.');
   };
+  // Add a floor under a face: extend every edge straight down by the bottom floor's height
+  // (same fraction of the edge, so the perspective and proportions stay exactly the same).
+  $('#addBelow').onclick = () => {
+    const fa = data.facades[sel.f], slug = $('#belowFloor').value;
+    if (!slug) return;
+    const g = fa.heights[1] - fa.heights[0];
+    const bottoms = fa.columns.map((c) => at(c, -g).map(r1));
+    fa.columns.forEach((c, i) => { c.bottom = bottoms[i]; });
+    fa.heights = [0].concat(fa.heights.map((h) => r4((h + g) / (1 + g))));
+    fa.heights[fa.heights.length - 1] = 1;
+    fa.floors.unshift(slug);
+    save(); sidebar(); draw();
+    say(`${fa.name}: added ${labelOf(slug)} underneath, the same height as the floor above it.`);
+  };
+  $('#delBelow').onclick = () => {
+    const fa = data.facades[sel.f];
+    if (fa.floors.length < 2) return;
+    const g = fa.heights[1], gone = fa.floors[0];
+    fa.columns.forEach((c) => { c.bottom = at(c, g).map(r1); });
+    fa.heights = fa.heights.slice(1).map((h) => r4((h - g) / (1 - g)));
+    fa.heights[0] = 0; fa.heights[fa.heights.length - 1] = 1;
+    fa.floors.shift();
+    if (sel.kind === 'floor') sel = null;
+    save(); sidebar(); draw();
+    say(`${fa.name}: removed ${labelOf(gone)}.`);
+  };
+
   $('#even').onclick = () => {
     const fa = data.facades[sel.f], n = fa.floors.length, extra = Math.max(0, +$('#parapet').value || 0);
     const total = n + extra; let acc = 0;
