@@ -15,7 +15,7 @@ Files are plain scripts with no build step. They are served by jsDelivr, pinned 
 
 **Webflow site:** `6b1897dc47fef8fd812bf3f6`, staging at https://podtw8.webflow.io (no custom domain yet).
 
-**Current release:** tag `v1.2.0` (floor picker bands on all three faces, refined in the band editor). Published to webflow.io on 9 Dec 2026.
+**Current release:** tag `v1.3.0` (floor picker pan and zoom: opens fitted, wheel, pinch, +/−/Fit buttons, drag to pan). Published to webflow.io on 9 Dec 2026.
 
 ## Plot data
 
@@ -32,7 +32,7 @@ From the NHG brochure: plum `#511B49`, coral `#E17A61`, sky `#A7CDDF`, lilac `#C
 | File | Loaded on | What it does |
 |---|---|---|
 | `css/styles.css` | All pages (site head) | Small style fixes |
-| `js/floor-picker.js` | Home page (site footer, runs on `/` only) | Covers the home page map panel with the exterior CGI and one clickable band per floor (Ground to 7th), linking to each floor page. Lower Ground gets its own button because it isn't visible in the CGI. A toggle shows the site plan underneath |
+| `js/floor-picker.js` | Home page (site footer, runs on `/` only) | Covers the home page map panel with the exterior CGI and one clickable band per floor (Ground to 7th), linking to each floor page. It opens fitted so the whole building shows; wheel, pinch or the +/−/Fit buttons zoom and dragging pans (a drag never opens a floor). Lower Ground gets its own button because it isn't visible in the CGI. A toggle shows the site plan underneath |
 | `js/floor-bands.json` | Loaded by `floor-picker.js` | The floor bands on the CGI. Each building face (tall block, middle wing, left block) lists its floors bottom to top, its edge lines (a bottom and a top corner each) and one set of floor heights as fractions of the way up. Every edge uses the same heights, so floor lines always line up; a floor's band is the strip between two heights across every edge |
 | `js/panzoom-map.js` | All pages (site footer) | Pan/zoom map with pins from the CMS lists. On the home page it draws the floor pins on the site plan; on a floor page it draws that floor's plot pins on its Level Plan. Plots and floors without x/y are skipped |
 | `js/navbar.js` | All pages | Nav behaviour |
