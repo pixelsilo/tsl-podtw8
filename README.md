@@ -17,6 +17,16 @@ Files are plain scripts with no build step. They are served by jsDelivr, pinned 
 
 **Current release:** tag `v1.0.0`, identical to Thatchwell Park's code. Published to webflow.io on 9 Dec 2026.
 
+## Plot data
+
+`data/build_plots.py` holds the 179 plots transcribed from the Block B floorplan PDFs (Studios V6a, 1 bed V5, 2 bed V6a): one row per layout with its sq m, sq ft and plots by floor. Run `python data/build_plots.py` from `data/` to rebuild `data/plots.csv`. It checks that plots 1 to 179 are each present exactly once.
+
+In Webflow every plot is linked to the one Apartment Block, "Croyde Court", with tenure Shared Ownership and availability Coming Soon. Each plot's floorplan image is its layout's sheet from the PDFs (`pod-tw8-layout-NN.webp`, where NN is the layout number in `build_plots.py`). Prices and per-plot availability are not in the PDFs and need the client's price list.
+
+## Brand
+
+From the NHG brochure: plum `#511B49`, coral `#E17A61`, sky `#A7CDDF`, lilac `#CDA3CC`, pink `#F5B2C2`, cream `#F7F5EC`. The brochure uses Larken (display) and Freizeit (text), which are licensed fonts. The site self-hosts the open-licence stand-ins Fraunces and Figtree until Tidywork has web licences for the real ones.
+
 ## Files
 
 | File | Loaded on | What it does |
