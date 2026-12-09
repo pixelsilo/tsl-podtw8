@@ -33,6 +33,7 @@ From the NHG brochure: plum `#511B49`, coral `#E17A61`, sky `#A7CDDF`, lilac `#C
 |---|---|---|
 | `css/styles.css` | All pages (site head) | Small style fixes |
 | `js/floor-picker.js` | Home page (site footer, runs on `/` only) | Covers the home page map panel with the exterior CGI and one clickable band per floor (Ground to 7th), linking to each floor page. Lower Ground gets its own button because it isn't visible in the CGI. A toggle shows the site plan underneath |
+| `js/floor-bands.json` | Loaded by `floor-picker.js` | The floor bands on the CGI. Each building face (tall block, middle wing, left block) lists its floors bottom to top and columns of shared points; a floor's band is the strip between two neighbouring lines of points |
 | `js/panzoom-map.js` | All pages (site footer) | Pan/zoom map with pins from the CMS lists. On the home page it draws the floor pins on the site plan; on a floor page it draws that floor's plot pins on its Level Plan. Plots and floors without x/y are skipped |
 | `js/navbar.js` | All pages | Nav behaviour |
 | `js/compare.js` | All pages | Compare plots |
@@ -42,6 +43,10 @@ From the NHG brochure: plum `#511B49`, coral `#E17A61`, sky `#A7CDDF`, lilac `#C
 | `js/map.js` | Area Map page (page footer) | Google area map |
 
 `panzoom.min.js` (unpkg) and Finsweet Attributes are still loaded directly in Webflow.
+
+## Refining the floor bands
+
+Serve this folder on port 5500 (`python -m http.server 5500` from the repo root) and open http://localhost:5500/tools/band-editor.html. It draws every floor at once over the CGI. Drag points (they snap to points on other faces; hold Alt to stop), Shift-drag to move a whole floor line, and add or remove columns to follow corners. Edits autosave in the browser. Download `floor-bands.json`, replace `js/floor-bands.json`, then release as below.
 
 ## Releasing
 
