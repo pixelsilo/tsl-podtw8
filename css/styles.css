@@ -45,3 +45,57 @@
 .pod-list-card .pod-map-card__mode {
   font-size: 9px;
 }
+
+/* Across the site: the brochure and nhghomes.com set buttons, tabs, tags,
+   labels and small titles in wide uppercase (Freizeit 120). Big headings stay
+   Larken, body text stays Figtree. */
+
+/* Buttons, tabs and toggles */
+.button,
+.w-button,
+.text-button,
+.text-button.var4,
+.tab-link,
+.fs_modal-2_button,
+.dropdown_link,
+.fp_toggle,
+.fp_fit,
+.pz_fit,
+.floorplans-switch {
+  font-family: "Archivo Expanded", Verdana, sans-serif;
+  font-weight: 700;
+  font-size: .75rem;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+}
+
+/* Tags and labels: plot card floor tag, tenure and availability, compare row
+   labels. (The plot page's own floor tags stay as they are: their row height
+   lines the availability up with the plot title.) */
+.plot-card_thumb-holder .block,
+.plot-card [fs-list-field="tenure"],
+.plot-card .plot-card_availability,
+.compare_row.label {
+  font-family: "Archivo Expanded", Verdana, sans-serif;
+  font-weight: 600;
+  font-size: .625rem;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+}
+
+/* Small titles: plot card titles and plan pins. (The floor list stays in
+   Figtree: its panel is too narrow for the wide face.) */
+.plot-card .card_title-div .text-weight_bold,
+.pin-text {
+  font-family: "Archivo Expanded", Verdana, sans-serif;
+  font-weight: 700;
+  letter-spacing: .01em;
+  text-transform: uppercase;
+}
+.plot-card .card_title-div .text-weight_bold {
+  font-size: .95rem;
+}
+/* Back buttons on the plot page: small enough that the heart stays on their row */
+.text-button.var4 {
+  font-size: .65rem;
+}
