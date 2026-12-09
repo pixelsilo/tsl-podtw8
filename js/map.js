@@ -146,16 +146,19 @@
   // NHG's teardrop pin, coloured by the item's first category. The development
   // (its card carries .area-map-logo) gets a larger Pod plum pin with the pod logo.
   const PIN_PATH = "M15 0C6.683 0 0 6.736 0 15.126 0 23.512 15 44 15 44s15-20.488 15-28.874C30 6.736 23.317 0 15 0Z";
+  // One colour per category. Category names are NHG's own; NHG shares a colour
+  // between pairs (Green space/Education, Hospitality/Transport, Sport/Attraction),
+  // so the second of each pair takes another colour from NHG's site palette.
+  // Keys are the Local Area Categories names, lower case.
   const PIN_COLOURS = {
-    "nature": "#113600",                    // NHG green: green space
-    "education": "#113600",                 // NHG green: education
-    "sports venues": "#1D1A69",             // NHG blue: sport
-    "sports, activity, leisure": "#1D1A69", // NHG blue: sport and attractions
-    "restaurant": "#FFA8B9",                // NHG pink: hospitality and leisure
-    "transport": "#FFA8B9",                 // NHG pink: transport links
-    "supermarket": "#FECB24",               // NHG yellow: supermarkets
-    "retail": "#FECB24",
-    "health services": "#EC6211"            // NHG orange (NHG has no health pins)
+    "green space": "#113600",             // NHG green
+    "sport": "#1D1A69",                   // NHG navy
+    "hospitality and leisure": "#FFA8B9", // NHG pink
+    "supermarket": "#FECB24",             // NHG yellow
+    "transport links": "#EC6211",         // NHG orange
+    "education": "#FB3853",               // NHG red
+    "attraction": "#970318",              // NHG maroon
+    "health": "#19021A"                   // NHG near-black (NHG has no health category)
   };
   const PIN_DEFAULT = "#511B49";
   const DEV_PIN_COLOUR = "#511B49";         // Pod plum

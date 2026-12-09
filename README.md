@@ -15,7 +15,7 @@ Files are plain scripts with no build step. They are served by jsDelivr, pinned 
 
 **Webflow site:** `6b1897dc47fef8fd812bf3f6`, staging at https://podtw8.webflow.io (no custom domain yet).
 
-**Current release:** tag `v1.9.1` (area map uses NHG's base map style; area map pins in NHG's style: teardrop pins coloured by category and a plum Pod TW8 pin; building view lists every floor with its availability, worked out from the plot cards, or the floor's "Floor message" from the CMS when set; Larken in the building view title and labels; the plot page floor plan uses the same pan/zoom viewer as the site and floor plans, with no lightbox; plans open fitted with the panel matched to the image colour). Published to webflow.io on 9 Dec 2026.
+**Current release:** tag `v1.9.2` (area map categories renamed to NHG's, one colour each; area map uses NHG's base map style; area map pins in NHG's style: teardrop pins coloured by category and a plum Pod TW8 pin; building view lists every floor with its availability, worked out from the plot cards, or the floor's "Floor message" from the CMS when set; Larken in the building view title and labels; the plot page floor plan uses the same pan/zoom viewer as the site and floor plans, with no lightbox; plans open fitted with the panel matched to the image colour). Published to webflow.io on 9 Dec 2026.
 
 ## Plot data
 

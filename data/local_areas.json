@@ -8,14 +8,13 @@
     "address": "Block B, The Paragon, Boston Park Road, Brentford TW8 9RN",
     "categories": [
       "supermarket",
-      "health-services",
-      "nature",
-      "retail",
-      "transport",
-      "sports-venues",
-      "sports-activity-leisure",
+      "health",
+      "green-space",
+      "transport-links",
+      "sport",
+      "attraction",
       "education",
-      "restaurant"
+      "hospitality-and-leisure"
     ]
   },
   "locations": [
@@ -24,7 +23,7 @@
       "lat": 51.4875484,
       "lng": -0.3096175,
       "categories": [
-        "transport"
+        "transport-links"
       ],
       "description": "Railway Station with South Western Railway Trains to London Waterloo."
     },
@@ -33,7 +32,7 @@
       "lat": 51.495767,
       "lng": -0.3247429,
       "categories": [
-        "transport"
+        "transport-links"
       ],
       "description": "Underground Station on the Piccadilly Line, with a Weekend Night Tube Service."
     },
@@ -42,7 +41,7 @@
       "lat": 51.4993844,
       "lng": -0.3141825,
       "categories": [
-        "transport"
+        "transport-links"
       ],
       "description": "Underground Station on the Piccadilly Line."
     },
@@ -51,7 +50,7 @@
       "lat": 51.4894883,
       "lng": -0.2870853,
       "categories": [
-        "transport"
+        "transport-links"
       ],
       "description": "Railway Station with South Western Railway Trains to London Waterloo."
     },
@@ -87,7 +86,7 @@
       "lat": 51.4831161,
       "lng": -0.308833,
       "categories": [
-        "retail"
+        "hospitality-and-leisure"
       ],
       "description": "Historic High Street and Market Place with Shops, Cafés and Restaurants."
     },
@@ -96,7 +95,7 @@
       "lat": 51.4829302,
       "lng": -0.3076902,
       "categories": [
-        "restaurant"
+        "hospitality-and-leisure"
       ],
       "description": "Artisan Bakery and Café serving Fresh Bread, Pastries and Coffee."
     },
@@ -105,7 +104,7 @@
       "lat": 51.4912957,
       "lng": -0.3085505,
       "categories": [
-        "restaurant"
+        "hospitality-and-leisure"
       ],
       "description": "Traditional Pub with a Large Beer Garden."
     },
@@ -114,7 +113,7 @@
       "lat": 51.4870949,
       "lng": -0.3029717,
       "categories": [
-        "restaurant"
+        "hospitality-and-leisure"
       ],
       "description": "Traditional Pub, a Favourite with Brentford Fans on Match Days."
     },
@@ -123,7 +122,7 @@
       "lat": 51.4905557,
       "lng": -0.3097288,
       "categories": [
-        "restaurant"
+        "hospitality-and-leisure"
       ],
       "description": "Pub and Restaurant known for its Sunday Roasts."
     },
@@ -132,7 +131,7 @@
       "lat": 51.4890186,
       "lng": -0.3083513,
       "categories": [
-        "restaurant"
+        "hospitality-and-leisure"
       ],
       "description": "Authentic Italian Pizzeria on Windmill Road."
     },
@@ -141,7 +140,7 @@
       "lat": 51.483628,
       "lng": -0.3093008,
       "categories": [
-        "restaurant"
+        "hospitality-and-leisure"
       ],
       "description": "Bar and Restaurant on Brentford Market Place."
     },
@@ -150,7 +149,7 @@
       "lat": 51.4856143,
       "lng": -0.3018468,
       "categories": [
-        "restaurant"
+        "hospitality-and-leisure"
       ],
       "description": "Independent Craft Beer Pub."
     },
@@ -159,7 +158,7 @@
       "lat": 51.4820291,
       "lng": -0.3083149,
       "categories": [
-        "restaurant"
+        "hospitality-and-leisure"
       ],
       "description": "Brasserie and Bar on the Brentford Waterfront."
     },
@@ -168,7 +167,7 @@
       "lat": 51.4831236,
       "lng": -0.3079689,
       "categories": [
-        "restaurant"
+        "hospitality-and-leisure"
       ],
       "description": "Italian Restaurant serving Fresh Pasta, Seafood and Steak."
     },
@@ -177,7 +176,7 @@
       "lat": 51.4832248,
       "lng": -0.3045184,
       "categories": [
-        "restaurant"
+        "hospitality-and-leisure"
       ],
       "description": "Neighbourhood Wine Bar."
     },
@@ -187,7 +186,7 @@
       "lat": 51.4906174,
       "lng": -0.3033843,
       "categories": [
-        "sports-activity-leisure"
+        "sport"
       ],
       "description": "Gym with Fitness Classes."
     },
@@ -196,7 +195,7 @@
       "lat": 51.4908011,
       "lng": -0.288834,
       "categories": [
-        "sports-venues"
+        "sport"
       ],
       "description": "Home Stadium of Brentford Football Club."
     },
@@ -205,7 +204,7 @@
       "lat": 51.4968133,
       "lng": -0.3124437,
       "categories": [
-        "sports-activity-leisure"
+        "sport"
       ],
       "description": "Martial Arts Club for Boxing, Brazilian Jiu-Jitsu and Muay Thai."
     },
@@ -214,8 +213,7 @@
       "lat": 51.4928037,
       "lng": -0.3205344,
       "categories": [
-        "sports-venues",
-        "sports-activity-leisure"
+        "sport"
       ],
       "description": "Sports Pitches run by London Playing Fields."
     },
@@ -224,7 +222,7 @@
       "lat": 51.485404,
       "lng": -0.3196078,
       "categories": [
-        "sports-activity-leisure"
+        "sport"
       ],
       "description": "Gym and Fitness Studio."
     },
@@ -233,8 +231,7 @@
       "lat": 51.4985449,
       "lng": -0.2913787,
       "categories": [
-        "sports-venues",
-        "sports-activity-leisure"
+        "sport"
       ],
       "description": "Sports Hub with Pitches, Courts and a Gym."
     },
@@ -243,7 +240,7 @@
       "lat": 51.4829406,
       "lng": -0.307685,
       "categories": [
-        "sports-activity-leisure"
+        "hospitality-and-leisure"
       ],
       "description": "Boutique Cinema with Sofa Seating, Food and Drinks."
     },
@@ -252,7 +249,7 @@
       "lat": 51.4878533,
       "lng": -0.293257,
       "categories": [
-        "sports-activity-leisure"
+        "attraction"
       ],
       "description": "Museum of Self-Playing Musical Instruments with a Concert Hall and Wurlitzer Organ."
     },
@@ -261,7 +258,7 @@
       "lat": 51.4890134,
       "lng": -0.2904796,
       "categories": [
-        "sports-activity-leisure"
+        "attraction"
       ],
       "description": "Victorian Pumping Station Museum with Working Steam Engines."
     },
@@ -270,7 +267,7 @@
       "lat": 51.4901466,
       "lng": -0.319548,
       "categories": [
-        "nature"
+        "green-space"
       ],
       "description": "34-Acre Park with Jacobean Boston Manor House, Historic Woodland, a Lake and Wildflower Meadow."
     },
@@ -279,7 +276,7 @@
       "lat": 51.4831197,
       "lng": -0.3115691,
       "categories": [
-        "nature"
+        "attraction"
       ],
       "description": "Historic Lock on the Grand Union Canal with Waterside Walks."
     },
@@ -288,7 +285,7 @@
       "lat": 51.4843887,
       "lng": -0.2912993,
       "categories": [
-        "nature"
+        "attraction"
       ],
       "description": "UNESCO World Heritage Botanic Gardens with a Treetop Walkway and Glasshouses."
     },
@@ -297,7 +294,7 @@
       "lat": 51.497403,
       "lng": -0.2907237,
       "categories": [
-        "nature"
+        "green-space"
       ],
       "description": "Large Park with a Museum, Boating Lake and Sports Hub."
     },
@@ -306,7 +303,7 @@
       "lat": 51.4893412,
       "lng": -0.3518527,
       "categories": [
-        "nature"
+        "green-space"
       ],
       "description": "National Trust Country Estate with a Mansion, Walled Garden and Lakes."
     },
@@ -315,7 +312,7 @@
       "lat": 51.4772307,
       "lng": -0.3140094,
       "categories": [
-        "nature"
+        "green-space"
       ],
       "description": "Historic House and Gardens set in Riverside Parkland."
     },
@@ -369,7 +366,7 @@
       "lat": 51.4870185,
       "lng": -0.3095833,
       "categories": [
-        "health-services"
+        "health"
       ],
       "description": "NHS Health Centre with GP Practices."
     },
@@ -378,7 +375,7 @@
       "lat": 51.4734184,
       "lng": -0.3244425,
       "categories": [
-        "health-services"
+        "health"
       ],
       "description": "NHS Hospital with A&E."
     },
@@ -387,7 +384,7 @@
       "lat": 51.4895999,
       "lng": -0.3149838,
       "categories": [
-        "transport"
+        "transport-links"
       ],
       "description": "Bus Stop on the Great West Road."
     },
@@ -396,7 +393,7 @@
       "lat": 51.4917083,
       "lng": -0.3195198,
       "categories": [
-        "nature"
+        "green-space"
       ],
       "description": "Woodland Nature Trails in Boston Manor Park."
     },
@@ -405,7 +402,7 @@
       "lat": 51.4804988,
       "lng": -0.3150291,
       "categories": [
-        "nature"
+        "green-space"
       ],
       "description": "Recreation Ground beside Syon Park."
     },
@@ -414,8 +411,7 @@
       "lat": 51.4937233,
       "lng": -0.3165928,
       "categories": [
-        "nature",
-        "sports-activity-leisure"
+        "sport"
       ],
       "description": "Local Playing Field and Green Space."
     },
