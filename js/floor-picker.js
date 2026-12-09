@@ -494,22 +494,59 @@
     // Hide the list when the panel is too short for it (phones); the tags still show status.
     new ResizeObserver(() => wrap.classList.toggle("is-short", stage.clientHeight < 520)).observe(stage);
 
-    const toggle = document.createElement("button");
-    toggle.type = "button";
-    toggle.className = "fp_toggle";
-    const setLabel = () => { toggle.textContent = wrap.hidden ? "Building view" : "Site plan"; };
-    toggle.addEventListener("click", () => {
-      wrap.hidden = !wrap.hidden;
-      setLabel();
-      // opening the site plan: refit it (cover, centred) now it's visible and sized
-      if (wrap.hidden && window.mapPz && window.mapPz.fit) requestAnimationFrame(() => window.mapPz.fit());
-    });
-    setLabel();
+    // Building / Site plan switch. It lives in the panel's own tab bar (as two tabs in place of
+    // Webflow's single "Map" tab), so it reads as part of the interface; if the bar isn't there it
+    // falls back to a button in the panel.
+    const views = { building: () => { wrap.hidden = false; }, site: () => {
+      wrap.hidden = true;
+      // refit the site plan (cover, centred) now it's visible and sized
+      if (window.mapPz && window.mapPz.fit) requestAnimationFrame(() => window.mapPz.fit());
+    } };
+    const ICONS = {
+      building: '<svg width="100%" height="100%" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" display="block" aria-hidden="true"><path d="M3.5 20.5V8.5l7-3.5v15.5M10.5 20.5h10V10l-6-2.5"/><path d="M6.5 10.5v.01M6.5 13.5v.01M6.5 16.5v.01M14 12.5h3.5M14 15.5h3.5" stroke-linecap="round"/><path d="M2 20.5h20" stroke-linecap="round"/></svg>',
+      site: '<svg width="100%" height="100%" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" display="block" aria-hidden="true"><path d="M3 6.5l6-2.5 6 2.5 6-2.5v13.5L15 20l-6-2.5L3 20z"/><path d="M9 4v13.5M15 6.5V20"/></svg>',
+    };
+    const menu = mapEl.closest(".w-tabs") && mapEl.closest(".w-tabs").querySelector(":scope > .w-tab-menu");
+    let setView;
+    if (menu) {
+      menu.querySelectorAll(".w-tab-link").forEach((a) => { a.style.display = "none"; });
+      const make = (key, label) => {
+        const a = document.createElement("a");
+        a.href = "#";
+        a.className = "tab-link w-inline-block fp_tab";
+        a.setAttribute("role", "tab");
+        a.dataset.view = key;
+        a.innerHTML = `<div class="icon-square-1-5rem">${ICONS[key]}</div><div>${label}</div>`;
+        a.addEventListener("click", (e) => { e.preventDefault(); setView(key); });
+        menu.appendChild(a);
+        return a;
+      };
+      const tabs = [make("building", "Building"), make("site", "Site plan")];
+      setView = (key) => {
+        tabs.forEach((t) => { const on = t.dataset.view === key; t.classList.toggle("w--current", on); t.setAttribute("aria-selected", on); });
+        views[key]();
+      };
+    } else {
+      const toggle = document.createElement("button");
+      toggle.type = "button";
+      toggle.className = "fp_toggle";
+      setView = (key) => { views[key](); toggle.textContent = key === "site" ? "Building view" : "Site plan"; };
+      toggle.addEventListener("click", () => setView(wrap.hidden ? "building" : "site"));
+      mapEl.appendChild(toggle);
+    }
 
     mapEl.appendChild(wrap);
-    mapEl.appendChild(toggle);
+    setView("building"); // the building view always opens first
+    sitePlan(mapEl, () => setView("building"));
 
-    sitePlan(mapEl, () => { wrap.hidden = false; setLabel(); });
+    // Reveal the panel once the building image has loaded and the view has settled, so nothing
+    // jumps into place on first load (the panel starts hidden; see init()).
+    const img = layer.querySelector("img");
+    Promise.all([img.decode ? img.decode().catch(() => {}) : null, document.fonts ? document.fonts.ready : null]).then(() =>
+      requestAnimationFrame(() => requestAnimationFrame(() => {
+        if (!touched) rest(false);
+        mapEl.classList.remove("fp-loading");
+      })));
   }
 
   function init() {
@@ -517,10 +554,21 @@
     if (location.pathname.replace(/\/+$/, "") !== "") return;
     const mapEl = document.querySelector(".map");
     if (!mapEl || !DATA_URL) return;
+    // keep the panel hidden until the building view is ready, then fade it in
+    if (!document.getElementById("fp-load-style")) {
+      const st = document.createElement("style");
+      st.id = "fp-load-style";
+      st.textContent = ".map.fp-loading{opacity:0}";
+      document.head.appendChild(st);
+    }
+    mapEl.classList.add("fp-loading");
+    mapEl.style.transition = "opacity 500ms ease, background-color 300ms ease"; // inline: the plan viewer's CSS sets its own transition
+    const show = () => mapEl.classList.remove("fp-loading");
+    setTimeout(show, 5000); // never leave it hidden
     fetch(DATA_URL)
       .then((r) => (r.ok ? r.json() : Promise.reject(r.status)))
       .then((data) => build(mapEl, data))
-      .catch((e) => console.warn("[floor-picker] could not load floor-bands.json", e));
+      .catch((e) => { show(); console.warn("[floor-picker] could not load floor-bands.json", e); });
   }
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init, { once: true });

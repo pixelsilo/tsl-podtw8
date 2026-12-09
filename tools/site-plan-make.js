@@ -14,11 +14,13 @@ const LILAC = "rgb(242,234,244)", PLUM = "rgb(80,27,72)", ORANGE = "rgb(225,123,
   fs.mkdirSync("out", { recursive: true });
   const orig = sharp("siteplan.webp").ensureAlpha();
 
-  // 1. Fade only the right edge, where the original drawing runs out; everywhere else the map
+  // 1. Fade only the right edge, where the original drawing runs out (plus a short blend on the
+  // left so the original's shapes join the continued ones without a step); everywhere else the map
   // stays as drawn (top, bottom and left already sit inside the original's own shapes).
   const fade = Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${OW}" height="${OH}">
     <defs><linearGradient id="g" x1="0" y1="0" x2="${OW}" y2="0" gradientUnits="userSpaceOnUse">
-      <stop offset="0" stop-color="#fff" stop-opacity="1"/>
+      <stop offset="0" stop-color="#fff" stop-opacity="0"/>
+      <stop offset="0.05" stop-color="#fff" stop-opacity="1"/>
       <stop offset="0.8" stop-color="#fff" stop-opacity="1"/>
       <stop offset="1" stop-color="#fff" stop-opacity="0"/>
     </linearGradient></defs>
