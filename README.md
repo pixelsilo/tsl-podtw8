@@ -13,7 +13,9 @@ Started on 8 Dec 2026 as a copy of exactly what Thatchwell Park loads, so Pod TW
 
 Files are plain scripts with no build step. They are served by jsDelivr, pinned to a git tag.
 
-**Current release:** tag `v1.0.0`, identical to Thatchwell Park's code. Not yet switched on in Webflow.
+**Webflow site:** `6b1897dc47fef8fd812bf3f6`, staging at https://podtw8.webflow.io (no custom domain yet).
+
+**Current release:** tag `v1.0.0`, identical to Thatchwell Park's code. Published to webflow.io on 9 Dec 2026.
 
 ## Files
 
