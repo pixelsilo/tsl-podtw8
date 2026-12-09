@@ -48,54 +48,249 @@
   const GAP = -4;
 
   // =========================
-  // Panzoom init
+  // Pan / zoom viewer
   // =========================
+  // Our own engine (in place of the panzoom library) so the site plan and the floor plans move
+  // like the building view: they open fitted to the panel, wheel / buttons / double tap zoom
+  // smoothly, drags pan with inertia, two fingers pinch-zoom and pan. It keeps the small API the
+  // pins and tooltips below use: getTransform(), on("zoom" | "pan", fn).
+  function injectViewerCss() {
+    if (document.getElementById("pz-viewer-css")) return;
+    const s = document.createElement("style");
+    s.id = "pz-viewer-css";
+    s.textContent = `
+      .map.pz-ready{touch-action:none;overflow:hidden;cursor:grab;transition:background-color 300ms ease}
+      .map.pz-ready.is-dragging{cursor:grabbing}
+      .map.pz-ready .map-flex{transform-origin:0 0;will-change:transform}
+      .pz_zoom{position:absolute;right:1rem;bottom:1rem;display:flex;flex-direction:column;gap:.4rem;z-index:20}
+      .pz_zoom button{width:2.6rem;height:2.6rem;border:0;cursor:pointer;background:#fff;color:var(--brand-main,#511B49);font-family:Figtree,sans-serif;font-size:1.35rem;line-height:1;border-radius:var(--rounding,.5rem);box-shadow:0 2px 10px rgba(81,27,73,.18);display:flex;align-items:center;justify-content:center}
+      .pz_zoom button:hover{background:var(--brand-main,#511B49);color:#fff}
+      .pz_zoom button.pz_fit{font-size:.8rem;font-weight:500}
+    `;
+    document.head.appendChild(s);
+  }
+
   function initPanZoom() {
     const mapFlex = document.querySelector(MAP_FLEX_SEL);
-    if (!mapFlex) return null;
+    const view = mapFlex && mapFlex.closest(MAP_SEL);
+    const content = mapFlex && mapFlex.querySelector(MAP_CONTAINER_SEL);
+    if (!mapFlex || !view || !content) return null;
 
-    if (typeof panzoom !== "function") {
-      console.warn("[panzoom] panzoom() not found. Is the library loaded before this script?");
-      return null;
-    }
+    injectViewerCss();
+    view.classList.add("pz-ready");
+    if (getComputedStyle(view).position === "static") view.style.position = "relative";
 
-    const pz = panzoom(mapFlex, {
-      maxZoom: 8,
-      minZoom: 0.1,
-      bounds: false,
-      boundsPadding: 0.5
+    const handlers = { zoom: [], pan: [] };
+    const emit = () => { handlers.zoom.forEach((f) => f()); handlers.pan.forEach((f) => f()); };
+
+    let s = 1, tx = 0, ty = 0;      // on screen
+    let S = 1, TX = 0, TY = 0;      // easing towards
+    let vx = 0, vy = 0;             // inertia, px per 60fps frame
+    let fitS = 1, maxS = 8, touched = false, dragged = false, raf = 0, last = 0;
+
+    // The plan's box inside .map-flex at scale 1, and the panel size.
+    const geo = () => ({
+      vw: view.clientWidth, vh: view.clientHeight,
+      x0: content.offsetLeft, y0: content.offsetTop, w: content.offsetWidth, h: content.offsetHeight,
     });
+    const apply = () => { mapFlex.style.transform = `translate3d(${tx}px,${ty}px,0) scale(${s})`; emit(); };
+    const clampFor = (sc, x, y) => {
+      const g = geo(), w = g.w * sc, h = g.h * sc, left = -g.x0 * sc, top = -g.y0 * sc;
+      return [
+        w <= g.vw ? (g.vw - w) / 2 + left : Math.min(left, Math.max(g.vw - w + left, x)),
+        h <= g.vh ? (g.vh - h) / 2 + top : Math.min(top, Math.max(g.vh - h + top, y)),
+      ];
+    };
+    const limits = () => {
+      const g = geo();
+      if (!g.vw || !g.vh || !g.w || !g.h) return false;
+      fitS = Math.min(g.vw / g.w, g.vh / g.h);   // the whole plan fills the panel
+      maxS = fitS * 8;
+      return true;
+    };
 
-    // Center the square map within the rectangular window on load
-    requestAnimationFrame(() => {
-      const content = mapFlex.querySelector(MAP_CONTAINER_SEL);
-      if (content) {
-        // Measure the viewport (mapFlex) vs the actual square content (m-container)
-        const vW = mapFlex.clientWidth;
-        const vH = mapFlex.clientHeight;
-        const mW = content.offsetWidth;
-        const mH = content.offsetHeight;
-        pz.moveTo((vW - mW) / 2, (vH - mH) / 2);
+    const step = (now) => {
+      const dt = Math.min(64, last ? now - last : 16.7) / 16.7;
+      last = now;
+      if (vx || vy) {
+        TX += vx * dt; TY += vy * dt;
+        const f = Math.pow(0.93, dt); vx *= f; vy *= f;
+        const [cx, cy] = clampFor(S, TX, TY);
+        if (cx !== TX) vx = 0;
+        if (cy !== TY) vy = 0;
+        TX = cx; TY = cy;
+        if (Math.hypot(vx, vy) < 0.05) vx = vy = 0;
       }
+      const k = 1 - Math.pow(1 - 0.2, dt);
+      s += (S - s) * k; tx += (TX - tx) * k; ty += (TY - ty) * k;
+      const done = !vx && !vy && Math.abs(S - s) < S * 0.0005 && Math.abs(TX - tx) < 0.3 && Math.abs(TY - ty) < 0.3;
+      if (done) { s = S; tx = TX; ty = TY; }
+      apply();
+      raf = done ? 0 : requestAnimationFrame(step);
+    };
+    const kick = () => { if (!raf) { last = 0; raf = requestAnimationFrame(step); } };
+    const goTo = (ns, nx, ny, smooth) => {
+      S = ns; [TX, TY] = clampFor(ns, nx, ny);
+      if (smooth) kick();
+      else { s = S; tx = TX; ty = TY; apply(); }
+    };
+    const fit = (smooth) => {
+      if (!limits()) return;
+      vx = vy = 0;
+      goTo(fitS, 0, 0, smooth); // clamp centres it
+    };
+    const zoomAt = (factor, cx, cy, smooth = true) => {
+      if (!limits()) return;
+      if (cx == null) { cx = view.clientWidth / 2; cy = view.clientHeight / 2; }
+      const ns = Math.min(maxS, Math.max(fitS, S * factor)), k = ns / S;
+      vx = vy = 0; touched = true;
+      goTo(ns, cx - (cx - TX) * k, cy - (cy - TY) * k, smooth);
+    };
+    const local = (x, y) => { const r = view.getBoundingClientRect(); return [x - r.left, y - r.top]; };
+    const isUi = (t) => t.closest && t.closest(".pz_zoom,.map-tooltip");
+
+    view.addEventListener("wheel", (e) => {
+      if (isUi(e.target)) return;
+      e.preventDefault();
+      const [cx, cy] = local(e.clientX, e.clientY);
+      zoomAt(Math.pow(1.0018, -e.deltaY), cx, cy);
+    }, { passive: false });
+
+    // One pointer pans (inertia on release); two pinch-zoom and pan; a quick second tap zooms in.
+    // Taps on pins and links are stopped further down the tree, so they never start a pan.
+    const pts = new Map();
+    let startX = 0, startY = 0, startTx = 0, startTy = 0;
+    let pinch = null, samples = [], lastTap = { t: 0, x: 0, y: 0 };
+    const beginPan = (x, y) => { startX = x; startY = y; startTx = TX; startTy = TY; samples = [[performance.now(), x, y]]; };
+    const beginPinch = () => {
+      const [a, b] = [...pts.values()];
+      const [cx, cy] = local((a[0] + b[0]) / 2, (a[1] + b[1]) / 2);
+      pinch = { d: Math.hypot(a[0] - b[0], a[1] - b[1]) || 1, s: S, cx, cy, tx: TX, ty: TY };
+    };
+    const onMove = (e) => {
+      if (!pts.has(e.pointerId)) return;
+      pts.set(e.pointerId, [e.clientX, e.clientY]);
+      if (pts.size === 1 && !pinch) {
+        const dx = e.clientX - startX, dy = e.clientY - startY;
+        if (!dragged && Math.hypot(dx, dy) > 6) { dragged = true; view.classList.add("is-dragging"); }
+        if (dragged) {
+          touched = true; vx = vy = 0;
+          goTo(S, startTx + dx, startTy + dy, false);
+          samples.push([performance.now(), e.clientX, e.clientY]);
+          if (samples.length > 6) samples.shift();
+        }
+      } else if (pts.size >= 2 && pinch) {
+        const [a, b] = [...pts.values()];
+        const d = Math.hypot(a[0] - b[0], a[1] - b[1]);
+        const [cx, cy] = local((a[0] + b[0]) / 2, (a[1] + b[1]) / 2);
+        const ns = Math.min(maxS, Math.max(fitS, pinch.s * d / pinch.d)), k = ns / pinch.s;
+        dragged = true; touched = true; vx = vy = 0;
+        goTo(ns, cx - (pinch.cx - pinch.tx) * k, cy - (pinch.cy - pinch.ty) * k, false);
+      }
+    };
+    function onUp(e) {
+      if (!pts.has(e.pointerId)) return;
+      pts.delete(e.pointerId);
+      if (pts.size === 1) { pinch = null; const [p] = [...pts.values()]; beginPan(p[0], p[1]); return; }
+      if (pts.size) return;
+      window.removeEventListener("pointermove", onMove);
+      window.removeEventListener("pointerup", onUp);
+      window.removeEventListener("pointercancel", onUp);
+      view.classList.remove("is-dragging");
+      if (dragged && !pinch && samples.length > 1) {
+        const now = performance.now();
+        const recent = samples.filter((p) => now - p[0] < 100);
+        if (recent.length > 1) {
+          const a = recent[0], b = recent[recent.length - 1], ms = Math.max(8, b[0] - a[0]);
+          vx = ((b[1] - a[1]) / ms) * 16.7; vy = ((b[2] - a[2]) / ms) * 16.7;
+          const sp = Math.hypot(vx, vy), cap = 60;
+          if (sp > cap) { vx *= cap / sp; vy *= cap / sp; }
+          if (sp > 0.5) kick(); else vx = vy = 0;
+        }
+      } else if (!dragged && e.type === "pointerup") {
+        const now = performance.now();
+        if (now - lastTap.t < 320 && Math.hypot(e.clientX - lastTap.x, e.clientY - lastTap.y) < 30) {
+          const [cx, cy] = local(e.clientX, e.clientY);
+          zoomAt(1.8, cx, cy);
+          lastTap.t = 0;
+        } else lastTap = { t: now, x: e.clientX, y: e.clientY };
+      }
+      pinch = null;
+      setTimeout(() => { dragged = false; }, 0);
+    }
+    view.addEventListener("pointerdown", (e) => {
+      if (e.button > 0 || isUi(e.target)) return;
+      if (!pts.size) {
+        dragged = false; pinch = null;
+        window.addEventListener("pointermove", onMove);
+        window.addEventListener("pointerup", onUp);
+        window.addEventListener("pointercancel", onUp);
+      }
+      vx = vy = 0;
+      if (raf) { S = s; TX = tx; TY = ty; }
+      pts.set(e.pointerId, [e.clientX, e.clientY]);
+      if (pts.size === 2) beginPinch(); else if (pts.size === 1) beginPan(e.clientX, e.clientY);
     });
+    // A drag never counts as a click on whatever it started over.
+    view.addEventListener("click", (e) => { if (dragged) { e.preventDefault(); e.stopPropagation(); } }, true);
 
     // Prevent <a> inside the map from triggering pan/drag
     const stopPanOnAnchors = (e) => {
-      if (e.target && e.target.closest && e.target.closest("a")) {
-        // Keep link clicks working, just stop panzoom from treating it as a drag start.
-        e.stopImmediatePropagation();
-      }
+      if (e.target && e.target.closest && e.target.closest("a")) e.stopImmediatePropagation();
     };
-
-    // pointer events cover modern browsers; keep mouse/touch for legacy handlers
     mapFlex.addEventListener("pointerdown", stopPanOnAnchors, true);
-    mapFlex.addEventListener("mousedown", stopPanOnAnchors, true);
-    mapFlex.addEventListener("touchstart", stopPanOnAnchors, { capture: true, passive: true });
+
+    const zoom = document.createElement("div");
+    zoom.className = "pz_zoom";
+    zoom.innerHTML = `<button type="button" aria-label="Zoom in">+</button><button type="button" aria-label="Zoom out">−</button><button type="button" class="pz_fit" aria-label="Show the whole plan">Fit</button>`;
+    const [zin, zout, zfit] = zoom.querySelectorAll("button");
+    zin.addEventListener("click", () => zoomAt(1.5));
+    zout.addEventListener("click", () => zoomAt(1 / 1.5));
+    zfit.addEventListener("click", () => { touched = false; fit(true); });
+    view.appendChild(zoom);
+
+    // Refit when the panel changes size (rotation, resize, a hidden panel shown) until the visitor
+    // has zoomed or panned; after that just keep the plan in bounds.
+    const ro = new ResizeObserver(() => {
+      if (!limits()) return;
+      if (!touched) fit(false);
+      else { vx = vy = 0; goTo(Math.min(maxS, Math.max(fitS, S)), TX, TY, false); }
+    });
+    ro.observe(view);
+    ro.observe(content);
+
+    // Match the panel to the plan image's own background, so there's no visible edge. Only when
+    // all four corners of the image are the same colour (a padded plan, not a full-bleed picture).
+    const bg = (getComputedStyle(content).backgroundImage.match(/url\(["']?(.+?)["']?\)/) || [])[1];
+    if (bg) {
+      const img = new Image();
+      img.crossOrigin = "anonymous";
+      img.onload = () => {
+        try {
+          const c = document.createElement("canvas"), w = img.naturalWidth, h = img.naturalHeight;
+          c.width = w; c.height = h;
+          const g = c.getContext("2d");
+          g.drawImage(img, 0, 0);
+          const px = [[1, 1], [w - 2, 1], [1, h - 2], [w - 2, h - 2]].map(([x, y]) => g.getImageData(x, y, 1, 1).data);
+          const same = px.every((p) => p[3] === 255 && px[0].every((v, i) => Math.abs(v - p[i]) <= 2));
+          if (same) view.style.backgroundColor = `rgb(${px[0][0]},${px[0][1]},${px[0][2]})`;
+        } catch (e) { /* image not readable cross-origin: keep the panel colour */ }
+      };
+      img.src = bg;
+    }
+
+    const api = {
+      getTransform: () => ({ x: tx, y: ty, scale: s }),
+      on: (name, fn) => { (handlers[name] || (handlers[name] = [])).push(fn); },
+      moveTo: (x, y) => { touched = true; goTo(S, x, y, false); },
+      zoomAbs: (x, y, sc) => { touched = true; zoomAt(sc / S, x, y, false); },
+      fit: () => { touched = false; fit(true); },
+    };
+    fit(false);
 
     // Debug handle (kept)
-    window.mapPz = pz;
-
-    return pz;
+    window.mapPz = api;
+    return api;
   }
 
   // =========================
