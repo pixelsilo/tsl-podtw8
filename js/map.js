@@ -35,7 +35,6 @@
   const ITEM_SEL          = ".location_ci";
   const CARD_SEL          = ".location-card";
   const PIN_HOLDER_SEL    = ".pin-holder";
-  const ICON_HOLDER_SEL   = ".pin-icon-holder";
   const LAT_SEL           = '[axis="latitude"]';
   const LNG_SEL           = '[axis="longitude"]';
   const LEFT_SCROLLER_SEL = ".left-scroller";
@@ -125,14 +124,58 @@
     return card ? card.cloneNode(true).outerHTML : null;
   }
 
-  function getIconNode(item) {
-    const iconHolder = item.querySelector(`${PIN_HOLDER_SEL} ${ICON_HOLDER_SEL}`);
-    if (!iconHolder) return null;
+  // ===== Pins, in the style of NHG's own maps (nhghomes.com) =====
+  // NHG's teardrop pin, coloured by the item's first category. The development
+  // (its card carries .area-map-logo) gets a larger Pod plum pin with the pod logo.
+  const PIN_PATH = "M15 0C6.683 0 0 6.736 0 15.126 0 23.512 15 44 15 44s15-20.488 15-28.874C30 6.736 23.317 0 15 0Z";
+  const PIN_COLOURS = {
+    "nature": "#113600",                    // NHG green: green space
+    "education": "#113600",                 // NHG green: education
+    "sports venues": "#1D1A69",             // NHG blue: sport
+    "sports, activity, leisure": "#1D1A69", // NHG blue: sport and attractions
+    "restaurant": "#FFA8B9",                // NHG pink: hospitality and leisure
+    "transport": "#FFA8B9",                 // NHG pink: transport links
+    "supermarket": "#FECB24",               // NHG yellow: supermarkets
+    "retail": "#FECB24",
+    "health services": "#EC6211"            // NHG orange (NHG has no health pins)
+  };
+  const PIN_DEFAULT = "#511B49";
+  const DEV_PIN_COLOUR = "#511B49";         // Pod plum
+  const DEV_LOGO_SEL = ".area-map-logo";
+  const TYPE_SEL = '[fs-list-field="type"]';
+  const POD_LOGO_PATHS = [
+    "M43.37 91.95C55.03 91.95 68.27 81.87 68.27 59.15C68.27 37.90 56.73 27.94 44.34 27.94C37.42 27.94 30.38 31.10 26.49 37.29L26.49 26.60L3.29 29.03L-0.48 29.52L-0.35 30.00C-0.35 30.49 3.650 40.57 3.65 49.80L3.65 94.13C3.65 103.37 -0.11 113.93 -0.11 114.42L-0.11 114.90L30.25 114.90L30.25 114.42C30.25 113.930 26.49 103.37 26.49 94.13L26.49 83.81C31.59 90.01 38.27 91.95 43.37 91.95M33.17 40.81C41.31 40.81 43.61 49.68 43.61 59.15C43.61 69.36 41.79 80.65 32.68 80.65C30.98 80.65 28.92 80.29 26.49 79.07L26.49 42.76C28.92 41.30 31.23 40.81 33.17 40.81M106.89 92.07C124.51 92.07 140.66 81.87 140.66 59.52C140.66 37.29 124.51 27.94 106.89 27.94C89.16 27.94 73.25 37.17 73.25 59.52C73.25 81.87 89.16 92.07 106.89 92.07M106.89 86.48C99.61 86.48 98.76 71.54 98.76 59.52C98.76 47.61 99.61 33.41 106.89 33.41C114.06 33.41 115.15 47.49 115.15 59.52C115.15 71.54 114.06 86.48 106.89 86.48M193.37 90.61L214.02 90.61L214.02 90.13C214.02 89.64 210.26 79.07 210.26 69.84L210.26 -0.48L187.06 1.95L181.47 2.55L181.47 3.04C181.59 3.53 187.42 13.49 187.42 22.72L187.42 37.66C183.53 31.22 176.37 27.94 169.32 27.94C156.93 27.94 145.40 37.90 145.40 59.15C145.40 81.87 158.64 91.95 170.30 91.95C175.88 91.95 183.41 89.64 188.51 81.99C189.85 85.51 191.79 87.70 193.37 90.61M170.05 59.15C170.05 49.68 172.36 40.81 180.50 40.81C182.44 40.81 184.87 41.30 187.42 42.88L187.42 74.82C187.42 76.28 187.54 77.62 187.79 78.83C184.99 80.17 182.81 80.65 180.98 80.65C171.87 80.65 170.05 69.36 170.05 59.15",
+    "M245.50 83.48L245.50 79.57L231.32 79.57L231.32 72.83L228.17 72.83L228.17 90.21L231.32 90.21L231.32 83.48L245.50 83.48M245.50 66.15L245.50 60.68C240.96 59.36 236.34 58.03 230.94 56.72L230.94 56.65C236.34 55.34 240.96 54.01 245.50 52.70L245.50 47.22L228.17 42.35L228.17 46.40C232.99 47.60 237.81 48.79 243.01 49.98L243.01 50.05C237.81 51.44 232.99 52.83 228.17 54.23L228.17 59.11C232.99 60.51 237.81 61.89 243.01 63.29L243.01 63.35C237.81 64.55 232.99 65.74 228.17 66.93L228.17 71.02L245.50 66.15M245.75 32.30C245.75 27.42 243.78 24.21 240.91 24.21C238.88 24.21 237.37 25.82 236.83 28.57L236.78 28.57C236.22 25.84 234.75 24.29 232.75 24.29C229.87 24.29 227.92 27.48 227.92 32.30C227.92 37.16 229.90 40.31 232.74 40.31C234.74 40.31 236.23 38.73 236.78 36.03L236.83 36.03C237.38 38.80 238.86 40.38 240.89 40.38C243.78 40.38 245.75 37.16 245.75 32.30L245.75 32.30M240.44 36.47C238.99 36.47 238.13 34.98 238.13 32.44C238.13 29.740 239.10 28.130 240.61 28.13C242.07 28.13 242.95 29.64 242.95 32.17C242.95 34.84 241.97 36.47 240.44 36.47M233.03 36.41C231.590 36.41 230.72 34.92 230.72 32.43C230.72 29.80 231.68 28.19 233.19 28.19C234.61 28.19 235.45 29.66 235.45 32.17C235.45 34.82 234.51 36.41 233.03 36.41"
+  ];
 
-    const clone = iconHolder.cloneNode(true);
-    clone.style.display = "block";
-    clone.style.pointerEvents = "auto";
-    return clone;
+  const isDevelopmentItem = (item) => !!item.querySelector(DEV_LOGO_SEL);
+
+  function pinColourFor(item) {
+    const first = item.querySelector(TYPE_SEL);
+    const key = (first?.textContent || "").trim().toLowerCase();
+    return PIN_COLOURS[key] || PIN_DEFAULT;
+  }
+
+  function pinSVG(item) {
+    if (isDevelopmentItem(item)) {
+      const logo = POD_LOGO_PATHS.map(d => `<path d="${d}"/>`).join("");
+      return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 30 44" width="46" height="67" role="img" aria-label="Pod TW8">` +
+        `<path d="${PIN_PATH}" fill="${DEV_PIN_COLOUR}" fill-rule="evenodd"/>` +
+        `<g transform="translate(6 10.773) scale(0.07287)" fill="#FFFFFF" fill-rule="nonzero">${logo}</g></svg>`;
+    }
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 30 44" width="30" height="44" aria-hidden="true">` +
+      `<path d="${PIN_PATH}" fill="${pinColourFor(item)}" fill-rule="evenodd"/></svg>`;
+  }
+
+  function getIconNode(item) {
+    if (!item.querySelector(PIN_HOLDER_SEL)) return null;
+    const node = document.createElement("div");
+    node.className = "gmap-pin";
+    node.style.display = "block";
+    node.style.lineHeight = "0";
+    node.style.pointerEvents = "auto";
+    node.innerHTML = pinSVG(item);
+    return node;
   }
 
   // ===== State =====

@@ -1,0 +1,450 @@
+{
+  "source": "Places from NHG's Pod TW8 page map (nhghomes.com/developments/pod-tw8) and brochure (Nov 2025), plus nearby schools, health, stations and parks. Coordinates are Google Maps pins (looked up 9 Dec 2026), except the development, which is the centre of the Block B building in OpenStreetMap. Google's Block B pin sits on the north edge and routes from Reynard Way. Kew Gardens is pinned at Elizabeth Gate, its main entrance on Kew Green.",
+  "development": {
+    "name": "Pod TW8",
+    "slug": "pod-tw8",
+    "lat": 51.490395,
+    "lng": -0.312416,
+    "address": "Block B, The Paragon, Boston Park Road, Brentford TW8 9RN",
+    "categories": [
+      "supermarket",
+      "health-services",
+      "nature",
+      "retail",
+      "transport",
+      "sports-venues",
+      "sports-activity-leisure",
+      "education",
+      "restaurant"
+    ]
+  },
+  "locations": [
+    {
+      "name": "Brentford Station",
+      "lat": 51.4875484,
+      "lng": -0.3096175,
+      "categories": [
+        "transport"
+      ],
+      "description": "Railway Station with South Western Railway Trains to London Waterloo."
+    },
+    {
+      "name": "Boston Manor Underground Station",
+      "lat": 51.495767,
+      "lng": -0.3247429,
+      "categories": [
+        "transport"
+      ],
+      "description": "Underground Station on the Piccadilly Line, with a Weekend Night Tube Service."
+    },
+    {
+      "name": "Northfields Underground Station",
+      "lat": 51.4993844,
+      "lng": -0.3141825,
+      "categories": [
+        "transport"
+      ],
+      "description": "Underground Station on the Piccadilly Line."
+    },
+    {
+      "name": "Kew Bridge Station",
+      "lat": 51.4894883,
+      "lng": -0.2870853,
+      "categories": [
+        "transport"
+      ],
+      "description": "Railway Station with South Western Railway Trains to London Waterloo."
+    },
+    {
+      "name": "Morrisons Brentford",
+      "lat": 51.4821592,
+      "lng": -0.3119474,
+      "categories": [
+        "supermarket"
+      ],
+      "description": "Supermarket and Pharmacy on Brentford High Street."
+    },
+    {
+      "name": "Tesco Extra Osterley",
+      "lat": 51.4856976,
+      "lng": -0.330249,
+      "categories": [
+        "supermarket"
+      ],
+      "description": "Large Supermarket with Pharmacy."
+    },
+    {
+      "name": "Co-op Food Boston Manor Road",
+      "lat": 51.4890275,
+      "lng": -0.314318,
+      "categories": [
+        "supermarket"
+      ],
+      "description": "Convenience Store for Everyday Groceries."
+    },
+    {
+      "name": "Brentford High Street",
+      "lat": 51.4831161,
+      "lng": -0.308833,
+      "categories": [
+        "retail"
+      ],
+      "description": "Historic High Street and Market Place with Shops, Cafés and Restaurants."
+    },
+    {
+      "name": "GAIL's Bakery Brentford",
+      "lat": 51.4829302,
+      "lng": -0.3076902,
+      "categories": [
+        "restaurant"
+      ],
+      "description": "Artisan Bakery and Café serving Fresh Bread, Pastries and Coffee."
+    },
+    {
+      "name": "The Lord Nelson",
+      "lat": 51.4912957,
+      "lng": -0.3085505,
+      "categories": [
+        "restaurant"
+      ],
+      "description": "Traditional Pub with a Large Beer Garden."
+    },
+    {
+      "name": "The Griffin",
+      "lat": 51.4870949,
+      "lng": -0.3029717,
+      "categories": [
+        "restaurant"
+      ],
+      "description": "Traditional Pub, a Favourite with Brentford Fans on Match Days."
+    },
+    {
+      "name": "The Globe",
+      "lat": 51.4905557,
+      "lng": -0.3097288,
+      "categories": [
+        "restaurant"
+      ],
+      "description": "Pub and Restaurant known for its Sunday Roasts."
+    },
+    {
+      "name": "Pizzaiolo",
+      "lat": 51.4890186,
+      "lng": -0.3083513,
+      "categories": [
+        "restaurant"
+      ],
+      "description": "Authentic Italian Pizzeria on Windmill Road."
+    },
+    {
+      "name": "The Weir Bar",
+      "lat": 51.483628,
+      "lng": -0.3093008,
+      "categories": [
+        "restaurant"
+      ],
+      "description": "Bar and Restaurant on Brentford Market Place."
+    },
+    {
+      "name": "The Black Dog Beer House",
+      "lat": 51.4856143,
+      "lng": -0.3018468,
+      "categories": [
+        "restaurant"
+      ],
+      "description": "Independent Craft Beer Pub."
+    },
+    {
+      "name": "Sam's Waterside Brasserie & Bar",
+      "lat": 51.4820291,
+      "lng": -0.3083149,
+      "categories": [
+        "restaurant"
+      ],
+      "description": "Brasserie and Bar on the Brentford Waterfront."
+    },
+    {
+      "name": "Rottura",
+      "lat": 51.4831236,
+      "lng": -0.3079689,
+      "categories": [
+        "restaurant"
+      ],
+      "description": "Italian Restaurant serving Fresh Pasta, Seafood and Steak."
+    },
+    {
+      "name": "Plonkers Wine Bar",
+      "lat": 51.4832248,
+      "lng": -0.3045184,
+      "categories": [
+        "restaurant"
+      ],
+      "description": "Neighbourhood Wine Bar."
+    },
+    {
+      "name": "énergie Fitness Brentford",
+      "slug": "energie-fitness-brentford",
+      "lat": 51.4906174,
+      "lng": -0.3033843,
+      "categories": [
+        "sports-activity-leisure"
+      ],
+      "description": "Gym with Fitness Classes."
+    },
+    {
+      "name": "Gtech Community Stadium",
+      "lat": 51.4908011,
+      "lng": -0.288834,
+      "categories": [
+        "sports-venues"
+      ],
+      "description": "Home Stadium of Brentford Football Club."
+    },
+    {
+      "name": "London Fight Academy",
+      "lat": 51.4968133,
+      "lng": -0.3124437,
+      "categories": [
+        "sports-activity-leisure"
+      ],
+      "description": "Martial Arts Club for Boxing, Brazilian Jiu-Jitsu and Muay Thai."
+    },
+    {
+      "name": "Boston Manor Playing Fields",
+      "lat": 51.4928037,
+      "lng": -0.3205344,
+      "categories": [
+        "sports-venues",
+        "sports-activity-leisure"
+      ],
+      "description": "Sports Pitches run by London Playing Fields."
+    },
+    {
+      "name": "CityFit Brentford",
+      "lat": 51.485404,
+      "lng": -0.3196078,
+      "categories": [
+        "sports-activity-leisure"
+      ],
+      "description": "Gym and Fitness Studio."
+    },
+    {
+      "name": "Gunnersbury Park Sports Hub",
+      "lat": 51.4985449,
+      "lng": -0.2913787,
+      "categories": [
+        "sports-venues",
+        "sports-activity-leisure"
+      ],
+      "description": "Sports Hub with Pitches, Courts and a Gym."
+    },
+    {
+      "name": "Everyman Brentford",
+      "lat": 51.4829406,
+      "lng": -0.307685,
+      "categories": [
+        "sports-activity-leisure"
+      ],
+      "description": "Boutique Cinema with Sofa Seating, Food and Drinks."
+    },
+    {
+      "name": "The Musical Museum",
+      "lat": 51.4878533,
+      "lng": -0.293257,
+      "categories": [
+        "sports-activity-leisure"
+      ],
+      "description": "Museum of Self-Playing Musical Instruments with a Concert Hall and Wurlitzer Organ."
+    },
+    {
+      "name": "London Museum of Water & Steam",
+      "lat": 51.4890134,
+      "lng": -0.2904796,
+      "categories": [
+        "sports-activity-leisure"
+      ],
+      "description": "Victorian Pumping Station Museum with Working Steam Engines."
+    },
+    {
+      "name": "Boston Manor Park",
+      "lat": 51.4901466,
+      "lng": -0.319548,
+      "categories": [
+        "nature"
+      ],
+      "description": "34-Acre Park with Jacobean Boston Manor House, Historic Woodland, a Lake and Wildflower Meadow."
+    },
+    {
+      "name": "Brentford Gauging Lock",
+      "lat": 51.4831197,
+      "lng": -0.3115691,
+      "categories": [
+        "nature"
+      ],
+      "description": "Historic Lock on the Grand Union Canal with Waterside Walks."
+    },
+    {
+      "name": "Royal Botanic Gardens, Kew",
+      "lat": 51.4843887,
+      "lng": -0.2912993,
+      "categories": [
+        "nature"
+      ],
+      "description": "UNESCO World Heritage Botanic Gardens with a Treetop Walkway and Glasshouses."
+    },
+    {
+      "name": "Gunnersbury Park",
+      "lat": 51.497403,
+      "lng": -0.2907237,
+      "categories": [
+        "nature"
+      ],
+      "description": "Large Park with a Museum, Boating Lake and Sports Hub."
+    },
+    {
+      "name": "Osterley Park and House",
+      "lat": 51.4893412,
+      "lng": -0.3518527,
+      "categories": [
+        "nature"
+      ],
+      "description": "National Trust Country Estate with a Mansion, Walled Garden and Lakes."
+    },
+    {
+      "name": "Syon Park",
+      "lat": 51.4772307,
+      "lng": -0.3140094,
+      "categories": [
+        "nature"
+      ],
+      "description": "Historic House and Gardens set in Riverside Parkland."
+    },
+    {
+      "name": "Our Lady and St John's Catholic Primary School",
+      "lat": 51.4894985,
+      "lng": -0.3116474,
+      "categories": [
+        "education"
+      ],
+      "description": "Catholic Primary School."
+    },
+    {
+      "name": "St Paul's CofE Primary School",
+      "lat": 51.4847762,
+      "lng": -0.3049483,
+      "categories": [
+        "education"
+      ],
+      "description": "Church of England Primary School."
+    },
+    {
+      "name": "Gunnersbury Catholic School",
+      "lat": 51.492674,
+      "lng": -0.3147814,
+      "categories": [
+        "education"
+      ],
+      "description": "Ofsted Rated Outstanding Catholic Secondary School and Sixth Form for Boys."
+    },
+    {
+      "name": "Brentford School for Girls",
+      "lat": 51.4861506,
+      "lng": -0.305948,
+      "categories": [
+        "education"
+      ],
+      "description": "Ofsted Rated Good Girls' Secondary School and Sixth Form."
+    },
+    {
+      "name": "University of West London, Brentford",
+      "lat": 51.489408,
+      "lng": -0.3140245,
+      "categories": [
+        "education"
+      ],
+      "description": "University Campus at Paragon House."
+    },
+    {
+      "name": "Brentford Health Centre",
+      "lat": 51.4870185,
+      "lng": -0.3095833,
+      "categories": [
+        "health-services"
+      ],
+      "description": "NHS Health Centre with GP Practices."
+    },
+    {
+      "name": "West Middlesex University Hospital",
+      "lat": 51.4734184,
+      "lng": -0.3244425,
+      "categories": [
+        "health-services"
+      ],
+      "description": "NHS Hospital with A&E."
+    },
+    {
+      "name": "Great West Road Bus Stop",
+      "lat": 51.4895999,
+      "lng": -0.3149838,
+      "categories": [
+        "transport"
+      ],
+      "description": "Bus Stop on the Great West Road."
+    },
+    {
+      "name": "Boston Manor Nature Trails",
+      "lat": 51.4917083,
+      "lng": -0.3195198,
+      "categories": [
+        "nature"
+      ],
+      "description": "Woodland Nature Trails in Boston Manor Park."
+    },
+    {
+      "name": "Brent Lea Recreation Ground",
+      "lat": 51.4804988,
+      "lng": -0.3150291,
+      "categories": [
+        "nature"
+      ],
+      "description": "Recreation Ground beside Syon Park."
+    },
+    {
+      "name": "Swyncombe Playing Field",
+      "lat": 51.4937233,
+      "lng": -0.3165928,
+      "categories": [
+        "nature",
+        "sports-activity-leisure"
+      ],
+      "description": "Local Playing Field and Green Space."
+    },
+    {
+      "name": "The Little School Daycare",
+      "lat": 51.4899337,
+      "lng": -0.3113992,
+      "categories": [
+        "education"
+      ],
+      "description": "Day Nursery on Boston Park Road."
+    },
+    {
+      "name": "Mini Miracles Montessori",
+      "lat": 51.4907445,
+      "lng": -0.3113163,
+      "categories": [
+        "education"
+      ],
+      "description": "Montessori Nursery at St Faith's Church Hall."
+    },
+    {
+      "name": "Green Dragon Primary School",
+      "lat": 51.4880644,
+      "lng": -0.2966365,
+      "categories": [
+        "education"
+      ],
+      "description": "Primary School."
+    }
+  ]
+}
