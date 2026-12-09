@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pod TW8 floor band editor</title>
+<style>
+  :root{--plum:#511B49;--coral:#E17A61;--sky:#A7CDDF;--cream:#F7F5EC;--ink:#2b1028}
+  *{box-sizing:border-box}
+  body{margin:0;font:14px/1.4 system-ui,-apple-system,Segoe UI,sans-serif;color:var(--ink);background:#ece8e2;display:grid;grid-template-columns:300px 1fr;height:100vh;overflow:hidden}
+  aside{background:var(--cream);border-right:1px solid #d9d2c7;padding:14px;overflow:auto;display:flex;flex-direction:column;gap:14px}
+  h1{font-size:17px;margin:0;color:var(--plum)}
+  h2{font-size:12px;letter-spacing:.06em;text-transform:uppercase;margin:0 0 6px;color:#7a6a74}
+  .row{display:flex;flex-wrap:wrap;gap:6px}
+  button,label.btn{border:1px solid #cdbfc8;background:#fff;color:var(--plum);border-radius:6px;padding:6px 9px;font:inherit;cursor:pointer}
+  button:hover,label.btn:hover{border-color:var(--plum)}
+  button.primary{background:var(--plum);color:#fff;border-color:var(--plum)}
+  button:disabled{opacity:.4;cursor:default}
+  .floors div{display:flex;align-items:center;gap:8px;padding:3px 6px;border-radius:5px;cursor:default}
+  .floors div:hover{background:#fff}
+  .sw{width:14px;height:14px;border-radius:3px;flex:none}
+  .facades label{display:flex;gap:6px;align-items:center}
+  .hint{font-size:12.5px;color:#5d4f58}
+  .hint b{color:var(--plum)}
+  #status{font:12px ui-monospace,Consolas,monospace;background:#fff;border-radius:6px;padding:8px;min-height:3.2em;white-space:pre-wrap}
+  main{position:relative;overflow:auto}
+  #stage{position:relative;transform-origin:0 0}
+  #stage img{display:block;user-select:none;-webkit-user-drag:none}
+  #stage svg{position:absolute;inset:0;overflow:visible}
+  .band{stroke:#fff;stroke-width:1.5;stroke-linejoin:round;fill-opacity:.38}
+  .band.hl{fill-opacity:.7}
+  .edge{fill:none;stroke:#fff;stroke-width:1.2;stroke-dasharray:4 3;opacity:.8}
+  .pt{fill:#fff;stroke:var(--plum);stroke-width:2;cursor:grab}
+  .pt:hover{fill:var(--coral)}
+  .pt.sel{fill:var(--coral);stroke:#fff}
+  .pt.colsel{stroke:var(--coral);stroke-width:3}
+  .lbl{font:600 13px system-ui,sans-serif;fill:#fff;paint-order:stroke;stroke:rgba(43,16,40,.85);stroke-width:3px;pointer-events:none}
+  .hidden{display:none}
+</style>
+</head>
+<body>
+<aside>
+  <div>
+    <h1>Pod TW8 floor bands</h1>
+    <div class="hint">Every floor is drawn at once. Each point is shared by the floor above and the floor below, so floors can't overlap or leave a gap on the same face.</div>
+  </div>
+
+  <div>
+    <h2>Zoom</h2>
+    <div class="row">
+      <button data-zoom="fit">Fit</button>
+      <button data-zoom="1">100%</button>
+      <button data-zoom="1.5">150%</button>
+      <button data-zoom="2">200%</button>
+    </div>
+  </div>
+
+  <div class="hint">
+    <b>Drag</b> a point to move it. It snaps to points on other faces nearby, so faces meet cleanly (hold <b>Alt</b> to stop snapping).<br>
+    <b>Shift + drag</b> moves a whole floor line across that face.<br>
+    <b>Arrow keys</b> nudge the selected point 1px (<b>Shift</b> for 10px).<br>
+    Click a point to select its <b>column</b>, then add or remove columns to follow corners and returns.
+  </div>
+
+  <div>
+    <h2>Selected column</h2>
+    <div class="row">
+      <button id="addCol" disabled>Add column to the right</button>
+      <button id="delCol" disabled>Delete column</button>
+    </div>
+  </div>
+
+  <div>
+    <h2>Faces</h2>
+    <div class="facades" id="facades"></div>
+  </div>
+
+  <div>
+    <h2>Floors</h2>
+    <div class="floors" id="floors"></div>
+  </div>
+
+  <div>
+    <h2>Save</h2>
+    <div class="row">
+      <button class="primary" id="download">Download floor-bands.json</button>
+      <button id="copy">Copy JSON</button>
+    </div>
+    <div class="row" style="margin-top:6px">
+      <label class="btn">Open file…<input type="file" id="file" accept=".json,application/json" hidden></label>
+      <button id="reset">Discard my edits</button>
+    </div>
+    <p class="hint">Edits are kept in this browser as you go. When you're happy, download the file and replace <b>js/floor-bands.json</b> in the tsl-podtw8 folder, then ask for a new release.</p>
+  </div>
+
+  <div id="status">Loading…</div>
+</aside>
+
+<main id="main"><div id="stage"><img id="img" alt=""><svg id="svg"></svg></div></main>
+
+<script>
+(() => {
+  const KEY = 'pod-tw8-floor-bands-draft';
+  const SOURCES = ['../js/floor-bands.json', 'https://raw.githubusercontent.com/pixelsilo/tsl-podtw8/main/js/floor-bands.json'];
+  const COLOURS = ['#E17A61', '#A7CDDF', '#CDA3CC', '#F5B2C2', '#9BBF8C', '#E8C46A', '#7FA6D6', '#D98BB5', '#B9A4E0'];
+  const NS = 'http://www.w3.org/2000/svg';
+  const SNAP = 10; // image px
+
+  const $ = (s) => document.querySelector(s);
+  const svg = $('#svg'), img = $('#img'), stage = $('#stage'), main = $('#main'), status = $('#status');
+  let data = null, zoom = 1, sel = null, hlFloor = null; const hiddenFacades = new Set();
+
+  const say = (t) => (status.textContent = t);
+  const r1 = (n) => Math.round(n * 10) / 10;
+  const colourOf = (slug) => COLOURS[Math.max(0, data.floors.findIndex((f) => f.slug === slug)) % COLOURS.length];
+  const labelOf = (slug) => (data.floors.find((f) => f.slug === slug) || {}).label || slug;
+  const save = () => localStorage.setItem(KEY, JSON.stringify(data));
+
+  async function load() {
+    const draft = localStorage.getItem(KEY);
+    if (draft) { try { return start(JSON.parse(draft), 'your saved draft (in this browser)'); } catch (e) {} }
+    for (const url of SOURCES) {
+      try { const r = await fetch(url, { cache: 'no-store' }); if (r.ok) return start(await r.json(), url); } catch (e) {}
+    }
+    say('Could not load floor-bands.json. Use "Open file…" to load it from the tsl-podtw8/js folder.');
+  }
+
+  function start(d, from) {
+    data = d; sel = null;
+    img.src = data.image.src;
+    img.width = data.image.width; img.height = data.image.height;
+    svg.setAttribute('viewBox', `0 0 ${data.image.width} ${data.image.height}`);
+    svg.setAttribute('width', data.image.width); svg.setAttribute('height', data.image.height);
+    sidebar(); draw(); fit();
+    say(`Loaded from ${from}.`);
+  }
+
+  function sidebar() {
+    $('#floors').innerHTML = '';
+    data.floors.forEach((f) => {
+      const used = data.facades.some((fa) => fa.floors.includes(f.slug));
+      const d = document.createElement('div');
+      d.innerHTML = `<span class="sw" style="background:${colourOf(f.slug)}"></span>${f.label}${used ? '' : ' <i class="hint">(own button, not in the image)</i>'}`;
+      d.onmouseenter = () => { hlFloor = f.slug; draw(); };
+      d.onmouseleave = () => { hlFloor = null; draw(); };
+      $('#floors').appendChild(d);
+    });
+    $('#facades').innerHTML = '';
+    data.facades.forEach((fa, i) => {
+      const l = document.createElement('label');
+      l.innerHTML = `<input type="checkbox" ${hiddenFacades.has(i) ? '' : 'checked'}> ${fa.name} <span class="hint">(${fa.columns.length} columns, ${fa.floors.length} floors)</span>`;
+      l.querySelector('input').onchange = (e) => { e.target.checked ? hiddenFacades.delete(i) : hiddenFacades.add(i); if (sel && sel.f === i) sel = null; draw(); };
+      $('#facades').appendChild(l);
+    });
+    $('#addCol').disabled = $('#delCol').disabled = !sel;
+  }
+
+  function el(tag, attrs, parent) { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); parent && parent.appendChild(e); return e; }
+
+  function draw() {
+    svg.innerHTML = '';
+    const gB = el('g', {}, svg), gE = el('g', {}, svg), gP = el('g', {}, svg), gL = el('g', {}, svg);
+    const ptR = 5 / zoom;
+    data.facades.forEach((fa, fi) => {
+      if (hiddenFacades.has(fi)) return;
+      fa.floors.forEach((slug, i) => {
+        const pts = fa.columns.map((c) => c[i]).concat(fa.columns.map((c) => c[i + 1]).reverse());
+        el('polygon', { class: 'band' + (hlFloor === slug ? ' hl' : ''), points: pts.map((p) => p.join(',')).join(' '), fill: colourOf(slug) }, gB);
+        // label at the centre of the band
+        const cx = pts.reduce((s, p) => s + p[0], 0) / pts.length, cy = pts.reduce((s, p) => s + p[1], 0) / pts.length;
+        const t = el('text', { class: 'lbl', x: cx, y: cy + 4, 'text-anchor': 'middle', 'font-size': 13 / zoom }, gL);
+        t.textContent = labelOf(slug).replace(' Floor', '');
+      });
+      // column lines
+      fa.columns.forEach((c) => el('polyline', { class: 'edge', points: c.map((p) => p.join(',')).join(' '), 'stroke-width': 1.2 / zoom }, gE));
+      fa.columns.forEach((c, ci) => c.forEach((p, ri) => {
+        const isSel = sel && sel.f === fi && sel.c === ci && sel.r === ri;
+        const inCol = sel && sel.f === fi && sel.c === ci;
+        const dot = el('circle', { class: 'pt' + (isSel ? ' sel' : inCol ? ' colsel' : ''), cx: p[0], cy: p[1], r: isSel ? ptR * 1.4 : ptR, 'stroke-width': 2 / zoom }, gP);
+        dot.addEventListener('pointerdown', (e) => grab(e, fi, ci, ri));
+      }));
+    });
+  }
+
+  function toImage(e) { const r = svg.getBoundingClientRect(); return [(e.clientX - r.left) / r.width * data.image.width, (e.clientY - r.top) / r.height * data.image.height]; }
+
+  function snapTarget(x, y, fi, ci) {
+    let best = null, bd = SNAP;
+    data.facades.forEach((fa, f2) => {
+      if (f2 === fi || hiddenFacades.has(f2)) return;
+      fa.columns.forEach((c) => c.forEach((p) => { const d = Math.hypot(p[0] - x, p[1] - y); if (d < bd) { bd = d; best = p; } }));
+    });
+    return best;
+  }
+
+  function grab(e, fi, ci, ri) {
+    e.preventDefault(); e.stopPropagation();
+    sel = { f: fi, c: ci, r: ri }; sidebar();
+    const fa = data.facades[fi];
+    const start = toImage(e), orig = fa.columns.map((c) => c[ri].slice()), p0 = fa.columns[ci][ri].slice();
+    const move = (ev) => {
+      const [x, y] = toImage(ev); const dx = x - start[0], dy = y - start[1];
+      if (ev.shiftKey) { // whole floor line on this face, vertical only
+        fa.columns.forEach((c, k) => { c[ri][1] = r1(orig[k][1] + dy); });
+      } else {
+        let nx = p0[0] + dx, ny = p0[1] + dy;
+        const t = ev.altKey ? null : snapTarget(nx, ny, fi, ci);
+        if (t) { nx = t[0]; ny = t[1]; }
+        fa.columns[ci][ri] = [r1(nx), r1(ny)];
+      }
+      draw(); show();
+    };
+    const up = () => { window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up); save(); };
+    window.addEventListener('pointermove', move); window.addEventListener('pointerup', up);
+    draw(); show();
+  }
+
+  function show() {
+    if (!sel) return;
+    const fa = data.facades[sel.f], p = fa.columns[sel.c][sel.r];
+    const below = fa.floors[sel.r - 1], above = fa.floors[sel.r];
+    const between = [below && labelOf(below), above && labelOf(above)].filter(Boolean).join(' / ');
+    say(`${fa.name} · column ${sel.c + 1} of ${fa.columns.length}\nLine: ${sel.r === 0 ? 'bottom of ' : sel.r === fa.floors.length ? 'top of ' : ''}${between}\nx ${p[0]}   y ${p[1]}`);
+  }
+
+  window.addEventListener('keydown', (e) => {
+    if (!sel || !['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.key)) return;
+    e.preventDefault();
+    const s = e.shiftKey ? 10 : 1, p = data.facades[sel.f].columns[sel.c][sel.r];
+    if (e.key === 'ArrowUp') p[1] = r1(p[1] - s); if (e.key === 'ArrowDown') p[1] = r1(p[1] + s);
+    if (e.key === 'ArrowLeft') p[0] = r1(p[0] - s); if (e.key === 'ArrowRight') p[0] = r1(p[0] + s);
+    save(); draw(); show();
+  });
+
+  svg.addEventListener('pointerdown', (e) => { if (e.target === svg || e.target.tagName === 'polygon') { sel = null; sidebar(); draw(); say('Click a point to select it.'); } });
+
+  $('#addCol').onclick = () => {
+    const fa = data.facades[sel.f], a = fa.columns[sel.c];
+    const b = fa.columns[sel.c + 1] || a.map((p) => [p[0] + 40, p[1]]);
+    fa.columns.splice(sel.c + 1, 0, a.map((p, i) => [r1((p[0] + b[i][0]) / 2), r1((p[1] + b[i][1]) / 2)]));
+    sel = { f: sel.f, c: sel.c + 1, r: sel.r }; save(); sidebar(); draw(); show();
+  };
+  $('#delCol').onclick = () => {
+    const fa = data.facades[sel.f];
+    if (fa.columns.length <= 2) return say('A face needs at least 2 columns.');
+    fa.columns.splice(sel.c, 1); sel = null; save(); sidebar(); draw(); say('Column deleted.');
+  };
+
+  function fit() { const w = main.clientWidth - 24; setZoom(Math.min(1.5, w / data.image.width)); }
+  function setZoom(z) { zoom = z; stage.style.transform = `scale(${z})`; stage.style.width = data.image.width + 'px'; stage.style.height = data.image.height + 'px'; main.style.setProperty('--z', z); stage.style.marginRight = (data.image.width * (z - 1)) + 'px'; stage.style.marginBottom = (data.image.height * (z - 1)) + 'px'; draw(); }
+  document.querySelectorAll('[data-zoom]').forEach((b) => (b.onclick = () => (b.dataset.zoom === 'fit' ? fit() : setZoom(+b.dataset.zoom))));
+
+  const json = () => JSON.stringify(data, null, 1);
+  $('#download').onclick = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([json()], { type: 'application/json' })); a.download = 'floor-bands.json'; a.click(); say('Downloaded floor-bands.json.'); };
+  $('#copy').onclick = async () => { try { await navigator.clipboard.writeText(json()); say('JSON copied.'); } catch (e) { say('Could not copy. Use Download instead.'); } };
+  $('#file').onchange = async (e) => { const f = e.target.files[0]; if (!f) return; try { start(JSON.parse(await f.text()), f.name); save(); } catch (err) { say('That file is not valid JSON.'); } };
+  $('#reset').onclick = () => { if (!confirm('Discard your edits in this browser and reload the saved file?')) return; localStorage.removeItem(KEY); load(); };
+
+  load();
+})();
+</script>
+</body>
+</html>
