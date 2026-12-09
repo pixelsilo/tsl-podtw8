@@ -152,6 +152,7 @@ html.fp-loading .w-tab-pane[data-w-tab="right-tabs_building"] { opacity: 0; }
 .m-container .map-pin .pin-text {
   position: relative;
   z-index: 1;
+  color: inherit !important;
   font-family: larken, Fraunces, serif;
   font-weight: 700;
   font-size: 13px;

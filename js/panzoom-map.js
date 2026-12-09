@@ -599,11 +599,9 @@
       tip.appendChild(card.cloneNode(true));
       // already showing another pin's card: glide to the new pin instead of closing and reopening
       tip.classList.toggle("is-moving", wasOpen);
-      requestAnimationFrame(() => {
-        if (activePin !== pinWrap) return;
-        positionTooltip(pinWrap);
-        tip.classList.add("is-open");
-      });
+      void tip.offsetWidth; // lay out the new card so it can be measured and positioned now
+      positionTooltip(pinWrap);
+      tip.classList.add("is-open");
     }
 
     // Keep the card clickable and away from the plan's pan/zoom. Bubble phase, so links inside
