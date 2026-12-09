@@ -103,3 +103,28 @@
    floor-picker.js fades it in. The site head adds html.fp-loading on the home page before the
    first paint, so the old site plan never flashes. */
 html.fp-loading .map { opacity: 0; }
+
+/* Gallery slider: each image shown whole (fit) over a blurred copy of itself that fills the
+   frame (js/gallery.js sets --sg-bg), and more space between the dots. */
+.slider-gallery .slider-gallery_lightbox {
+  position: relative;
+  display: block;
+  overflow: hidden;
+}
+.slider-gallery .slider-gallery_lightbox::before {
+  content: "";
+  position: absolute;
+  inset: -8%;
+  background: var(--sg-bg) center / cover no-repeat;
+  filter: blur(32px) brightness(.9);
+  z-index: 0;
+}
+.slider-gallery .slider-gallery_image {
+  position: relative;
+  z-index: 1;
+  object-fit: contain !important;
+}
+.slider-gallery .w-slider-dot {
+  margin: 0 .4rem;
+}
+
