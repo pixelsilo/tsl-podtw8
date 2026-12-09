@@ -15,7 +15,7 @@ Files are plain scripts with no build step. They are served by jsDelivr, pinned 
 
 **Webflow site:** `6b1897dc47fef8fd812bf3f6`, staging at https://podtw8.webflow.io (no custom domain yet).
 
-**Current release:** tag `v1.7.0` (the plot page floor plan uses the same pan/zoom viewer as the site and floor plans, with no lightbox; plans open fitted with the panel matched to the image colour). Published to webflow.io on 9 Dec 2026.
+**Current release:** tag `v1.7.1` (Larken in the building view title and labels; the plot page floor plan uses the same pan/zoom viewer as the site and floor plans, with no lightbox; plans open fitted with the panel matched to the image colour). Published to webflow.io on 9 Dec 2026.
 
 ## Plot data
 
@@ -23,9 +23,15 @@ Files are plain scripts with no build step. They are served by jsDelivr, pinned 
 
 In Webflow the Apartment Blocks collection holds the nine floors (slugs `lower-ground`, `ground`, `first` … `seventh`), Saxon Wharf style. Each floor has a Level Plan cropped from the Apartment Locators pages of the floorplan PDFs, with the printed plot numbers removed. Every plot is linked to its floor, and its x/y pin is where its number sits on that plate in the PDF. Every plot has tenure Shared Ownership and availability Coming Soon. Each plot's floorplan image is its layout's sheet from the PDFs (`pod-tw8-layout-NN.webp`, where NN is the layout number in `build_plots.py`). Prices and per-plot availability are not in the PDFs and need the client's price list.
 
+## Area map data
+
+`data/local_areas.json` lists the Local Areas items: the development row (Block B, The Paragon, Boston Park Road, TW8 9RN) and 40 places, mostly from the brochure's local-area map and travel pages, with Google Maps pins, category slugs and descriptions. Each Webflow item's slug is the name slugified, or the place's `slug` where one is given. The 37 Gillingham items left over from Thatchwell Park stay archived.
+
+Travel times come from `data/local_area_times.py`. It uses the Google Distance Matrix API, with a weekday 09:00 departure for public transport and car. Set `GOOGLE_MAPS_API_KEY` and run it from `data/`. It writes `data/local_area_times.csv` with times keyed by slug, to patch onto the existing items.
+
 ## Brand
 
-From the NHG brochure: plum `#511B49`, coral `#E17A61`, sky `#A7CDDF`, lilac `#CDA3CC`, pink `#F5B2C2`, cream `#F7F5EC`. The brochure uses Larken (display) and Freizeit (text), which are licensed fonts. The site self-hosts the open-licence stand-ins Fraunces and Figtree until Tidywork has web licences for the real ones.
+From the NHG brochure: plum `#511B49`, coral `#E17A61`, sky `#A7CDDF`, lilac `#CDA3CC`, pink `#F5B2C2`, cream `#F7F5EC`. The brochure uses Larken (display) and Freizeit (text). Larken (Bold 700, Black 900) loads from the Adobe Fonts kit `izq8imv`, connected in Webflow Site settings. Freizeit needs a paid web licence, so text uses the open-licence stand-in Figtree (self-hosted); Fraunces is still uploaded as a fallback.
 
 ## Files
 
