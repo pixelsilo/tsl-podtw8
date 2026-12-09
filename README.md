@@ -15,7 +15,7 @@ Files are plain scripts with no build step. They are served by jsDelivr, pinned 
 
 **Webflow site:** `6b1897dc47fef8fd812bf3f6`, staging at https://podtw8.webflow.io (no custom domain yet).
 
-**Current release:** tag `v1.1.0` (adds `floor-picker.js`). Published to webflow.io on 9 Dec 2026.
+**Current release:** tag `v1.2.0` (floor picker bands on all three faces, refined in the band editor). Published to webflow.io on 9 Dec 2026.
 
 ## Plot data
 
