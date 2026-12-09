@@ -34,7 +34,7 @@ Travel times come from `data/local_area_times.py`. It uses the Google Distance M
 From the NHG brochure: plum `#511B49`, coral `#E17A61`, sky `#A7CDDF`, lilac `#CDA3CC`, pink `#F5B2C2`, cream `#F7F5EC`. The brochure uses three fonts; the site uses these:
 - **Larken** (display headings, Bold 700 and Black 900): the real font, from the Adobe Fonts kit `izq8imv`, connected in Webflow Site settings.
 - **Freizeit** (body text): needs a paid web licence, so the site uses the stand-in **Figtree** (400/500/700, uploaded in Webflow Site settings > Fonts).
-- **Freizeit 120** (the wide cut for uppercase labels): stand-in **Archivo Expanded** (600/700, uploaded in Webflow Site settings > Fonts). `css/styles.css` applies it to the nav links, the phone menu, buttons, tabs and toggles, plot card tags and titles, plan pins, Compare row labels, the area map filter chips, and the category and travel-mode labels on the map cards. The building view floor list and the plot page floor tags stay in Figtree (noted in the CSS).
+- **Freizeit 120** (the wide cut for uppercase labels): stand-in **Archivo Expanded** (600/700, uploaded in Webflow Site settings > Fonts). `css/styles.css` applies it to the nav links, the phone menu, buttons, tabs and toggles, plot card titles and availability, plan pins, Compare row labels, the area map filter chips, and the category and travel-mode labels on the map cards. The building view floor list, the plot card floor tag and tenure, and the plot page floor tags stay in Figtree (noted in the CSS).
 
 ## Files
 

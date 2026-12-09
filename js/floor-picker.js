@@ -121,7 +121,7 @@
   // only, at half size, and doubles as the hit test. Both images are made by tools/site-plan-make.js.
   const SITE = {
     src: "images/site-plan-wide.webp", hl: "images/site-plan-building.png",
-    width: 3840, height: 2390, building: { x: 1398, y: 511, w: 1024, h: 1279 },
+    width: 3840, height: 2390, building: { x: 1395, y: 508, w: 1030, h: 1300 },
   };
   function sitePlan(mapEl, toBuilding) {
     const mc = mapEl.querySelector(".m-container");

@@ -69,11 +69,10 @@
   text-transform: uppercase;
 }
 
-/* Tags and labels: plot card floor tag, tenure and availability, compare row
-   labels. (The plot page's own floor tags stay as they are: their row height
-   lines the availability up with the plot title.) */
-.plot-card_thumb-holder .block,
-.plot-card [fs-list-field="tenure"],
+/* Tags and labels: plot card availability and compare row labels. The plot
+   card floor tag and tenure stay in the small body face (Figtree), as Luke
+   asked; the plot page's own floor tags stay as they are too (their row height
+   lines the availability up with the plot title). */
 .plot-card .plot-card_availability,
 .compare_row.label {
   font-family: "Archivo Expanded", Verdana, sans-serif;

@@ -1,5 +1,5 @@
-// Builds the wide site plan (images/site-plan-wide.webp) and the building highlight
-// (images/site-plan-building.png) from the original square site plan. Run from a scratch folder
+// Builds images/site-plan-wide.webp and images/site-plan-building.png from the original square
+// site plan. Run tools/site-plan-fit.js first (it writes out/shapes.json). Run from a scratch folder
 // holding siteplan.webp (the Webflow site plan asset) with sharp installed; adjust the require path.
 const sharp = require("../fontpkg/node_modules/sharp");
 const fs = require("fs");
@@ -8,34 +8,11 @@ const W = 3840, H = 2390;          // wide canvas
 const OW = 2400, OH = 2390;        // original
 const X0 = 480;                    // original's left edge on the canvas (development centred)
 const CX = 1440, CY = 1147;        // development centre in original coords
-const LILAC = "#F2EAF4", PLUM = "#511B49", ORANGE = "#E17B60", BLUE = "#A8CCDE";
+const LILAC = "rgb(242,234,244)", PLUM = "rgb(80,27,72)", ORANGE = "rgb(225,123,96)", BLUE = "rgb(168,204,222)";
 
 (async () => {
   fs.mkdirSync("out", { recursive: true });
-  // Paint out the original's own plum/orange/blue shapes (connected to the image edge), so only
-  // the new shapes show and no faded ghost of the old ones is left.
-  const src = await sharp("siteplan.webp").removeAlpha().raw().toBuffer({ resolveWithObject: true });
-  const D = src.data, CH = src.info.channels;
-  const deco = [[80, 27, 72], [225, 123, 96], [168, 204, 222]];
-  const near = (p) => { const r = D[p * CH], g = D[p * CH + 1], b = D[p * CH + 2];
-    return deco.some(([R, G, B]) => Math.abs(r - R) + Math.abs(g - G) + Math.abs(b - B) < 70); };
-  const out = Buffer.alloc(OW * OH);
-  const st = [];
-  for (let x = 0; x < OW; x++) { st.push(x, (OH - 1) * OW + x); }
-  for (let y = 0; y < OH; y++) { st.push(y * OW, y * OW + OW - 1); }
-  while (st.length) {
-    const q = st.pop();
-    if (out[q] || !near(q)) continue;
-    out[q] = 255;
-    const x = q % OW, y = (q / OW) | 0;
-    if (x > 0) st.push(q - 1); if (x < OW - 1) st.push(q + 1);
-    if (y > 0) st.push(q - OW); if (y < OH - 1) st.push(q + OW);
-  }
-  // grow 4px to take the anti-aliased edges, then paint lilac there
-  const decoMask = await sharp(out, { raw: { width: OW, height: OH, channels: 1 } }).blur(2.5).threshold(20).extractChannel(0).raw().toBuffer();
-  const clean = Buffer.from(D);
-  for (let p = 0; p < OW * OH; p++) if (decoMask[p]) { clean[p * CH] = 0xF2; clean[p * CH + 1] = 0xEA; clean[p * CH + 2] = 0xF4; }
-  const orig = sharp(clean, { raw: { width: OW, height: OH, channels: CH } }).ensureAlpha();
+  const orig = sharp("siteplan.webp").ensureAlpha();
 
   // 1. Fade the surroundings: opaque around the development, transparent towards the edges.
   const fade = Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${OW}" height="${OH}">
@@ -48,18 +25,21 @@ const LILAC = "#F2EAF4", PLUM = "#511B49", ORANGE = "#E17B60", BLUE = "#A8CCDE";
     <rect width="${OW}" height="${OH}" fill="url(#g)"/></svg>`);
   const faded = await orig.clone().composite([{ input: fade, blend: "dest-in" }]).png().toBuffer();
 
-  // 2. Brand shapes, in the brochure's style, running off both sides.
+  // 2. The original's own shapes, continued: plum background, the lilac oval, the orange oval and
+  // blue where they overlap. Fitted to the original by fit2.js (out/shapes.json), so they sit
+  // exactly under the original's edges and simply carry on past them.
+  const F = JSON.parse(fs.readFileSync("out/shapes.json", "utf8"));
+  const el = (e, fill) => `<ellipse cx="${e.cx + X0}" cy="${e.cy}" rx="${e.rx}" ry="${e.ry}" transform="rotate(${e.deg} ${e.cx + X0} ${e.cy})" fill="${fill}"/>`;
   const shapes = Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}">
-    <path fill="${PLUM}" d="M0 0 H1720 C1420 160 1050 520 880 980 C760 1300 760 1700 900 2390 H0 Z"/>
-    <path fill="${ORANGE}" d="M0 0 H560 C930 260 1000 820 780 1340 C640 1660 330 1880 0 1960 Z"/>
-    <path fill="${BLUE}" d="M0 1180 C260 1080 560 1050 800 1120 C720 1420 470 1700 0 1830 Z" opacity="0.95"/>
-    <path fill="${PLUM}" d="M3840 980 C3480 1300 3200 1800 3110 2390 H3840 Z"/>
-    <path fill="${ORANGE}" d="M3840 1560 C3620 1760 3480 2060 3440 2390 H3840 Z"/>
+    <defs><clipPath id="l">${el(F.lens, "#000")}</clipPath></defs>
+    <rect width="${W}" height="${H}" fill="${PLUM}"/>
+    ${el(F.lens, LILAC)}${el(F.orange, ORANGE)}
+    <g clip-path="url(#l)">${el(F.orange, BLUE)}</g>
   </svg>`);
 
   const bg = { create: { width: W, height: H, channels: 4, background: LILAC } };
   await sharp(bg)
-    .composite([{ input: faded, left: X0, top: 0 }, { input: shapes, left: 0, top: 0 }])
+    .composite([{ input: shapes, left: 0, top: 0 }, { input: faded, left: X0, top: 0 }])
     .removeAlpha()
     .webp({ quality: 84, effort: 6 })
     .toFile("out/site-plan-wide.webp");
@@ -89,10 +69,34 @@ const LILAC = "#F2EAF4", PLUM = "#511B49", ORANGE = "#E17B60", BLUE = "#A8CCDE";
     sizes.push(n);
   }
   const keep = new Set(sizes.map((n, i) => (n > 20000 ? i : -1)).filter((i) => i > 0));
+  // building fill + the dark outline (inside the development's area), then fill in every hole the
+  // outline encloses: the shared roof terrace is part of the building (it sits on the 3rd floor).
+  const wall = Buffer.alloc(OW * OH);
+  let bx1 = OW, by1 = OH, bx2 = 0, by2 = 0;
+  for (let p = 0; p < OW * OH; p++) if (keep.has(lab[p])) { const x = p % OW, y = (p / OW) | 0; bx1 = Math.min(bx1, x); bx2 = Math.max(bx2, x); by1 = Math.min(by1, y); by2 = Math.max(by2, y); }
+  for (let p = 0; p < OW * OH; p++) {
+    const x = p % OW, y = (p / OW) | 0;
+    if (keep.has(lab[p])) { wall[p] = 1; continue; }
+    if (x < bx1 - 40 || x > bx2 + 40 || y < by1 - 40 || y > by2 + 40) continue;
+    const i = p * info.channels, r = data[i], g = data[i + 1], b = data[i + 2];
+    if (Math.abs(r - 80) + Math.abs(g - 27) + Math.abs(b - 72) < 90) wall[p] = 1; // outline plum
+  }
+  // flood the outside from the border; whatever it can't reach (and isn't wall) is enclosed
+  const outside = new Uint8Array(OW * OH), q = [];
+  for (let x = 0; x < OW; x++) q.push(x, (OH - 1) * OW + x);
+  for (let y = 0; y < OH; y++) q.push(y * OW, y * OW + OW - 1);
+  while (q.length) { const p = q.pop(); if (outside[p] || wall[p]) continue; outside[p] = 1;
+    const x = p % OW; if (x > 0) q.push(p - 1); if (x < OW - 1) q.push(p + 1); if (p >= OW) q.push(p - OW); if (p < OW * (OH - 1)) q.push(p + OW); }
   const mask = Buffer.alloc(OW * OH);
-  for (let p = 0; p < OW * OH; p++) if (keep.has(lab[p])) mask[p] = 255;
-  const grown = await sharp(mask, { raw: { width: OW, height: OH, channels: 1 } }).blur(6).threshold(40).extractChannel(0).raw().toBuffer();
-
+  for (let p = 0; p < OW * OH; p++) if (!outside[p]) mask[p] = 255;
+  // drop small enclosed bits (text, symbols) that aren't joined to the building
+  const lab2 = new Int32Array(OW * OH), sz2 = [0];
+  for (let p = 0; p < OW * OH; p++) { if (!mask[p] || lab2[p]) continue; const id = sz2.length; let n = 0; const st = [p]; lab2[p] = id;
+    while (st.length) { const c = st.pop(); n++; const x = c % OW;
+      for (const r of [x > 0 ? c - 1 : -1, x < OW - 1 ? c + 1 : -1, c - OW, c + OW]) if (r >= 0 && r < OW * OH && mask[r] && !lab2[r]) { lab2[r] = id; st.push(r); } }
+    sz2.push(n); }
+  for (let p = 0; p < OW * OH; p++) if (mask[p] && sz2[lab2[p]] < 20000) mask[p] = 0;
+  const grown = mask;
   // highlight layer on the wide canvas, half resolution: coral fill where the building is
   const hl = Buffer.alloc(OW * OH * 4);
   for (let p = 0; p < OW * OH; p++) if (grown[p]) { hl[p * 4] = 0xE1; hl[p * 4 + 1] = 0x7A; hl[p * 4 + 2] = 0x61; hl[p * 4 + 3] = 255; }
