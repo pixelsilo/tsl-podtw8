@@ -33,7 +33,7 @@ From the NHG brochure: plum `#511B49`, coral `#E17A61`, sky `#A7CDDF`, lilac `#C
 |---|---|---|
 | `css/styles.css` | All pages (site head) | Small style fixes |
 | `js/floor-picker.js` | Home page (site footer, runs on `/` only) | Covers the home page map panel with the exterior CGI and one clickable band per floor (Ground to 7th), linking to each floor page. Lower Ground gets its own button because it isn't visible in the CGI. A toggle shows the site plan underneath |
-| `js/floor-bands.json` | Loaded by `floor-picker.js` | The floor bands on the CGI. Each building face (tall block, middle wing, left block) lists its floors bottom to top and columns of shared points; a floor's band is the strip between two neighbouring lines of points |
+| `js/floor-bands.json` | Loaded by `floor-picker.js` | The floor bands on the CGI. Each building face (tall block, middle wing, left block) lists its floors bottom to top, its edge lines (a bottom and a top corner each) and one set of floor heights as fractions of the way up. Every edge uses the same heights, so floor lines always line up; a floor's band is the strip between two heights across every edge |
 | `js/panzoom-map.js` | All pages (site footer) | Pan/zoom map with pins from the CMS lists. On the home page it draws the floor pins on the site plan; on a floor page it draws that floor's plot pins on its Level Plan. Plots and floors without x/y are skipped |
 | `js/navbar.js` | All pages | Nav behaviour |
 | `js/compare.js` | All pages | Compare plots |
@@ -46,7 +46,7 @@ From the NHG brochure: plum `#511B49`, coral `#E17A61`, sky `#A7CDDF`, lilac `#C
 
 ## Refining the floor bands
 
-Serve this folder on port 5500 (`python -m http.server 5500` from the repo root) and open http://localhost:5500/tools/band-editor.html. It draws every floor at once over the CGI. Drag points (they snap to points on other faces; hold Alt to stop), Shift-drag to lock to the original axis, Ctrl-drag to move a whole floor line, Ctrl/Alt + wheel or +/− to zoom, Space-drag to pan, and add or remove columns to follow corners. Edits autosave in the browser. Download `floor-bands.json`, replace `js/floor-bands.json`, then release as below.
+Serve this folder on port 5500 (`python -m http.server 5500` from the repo root) and open http://localhost:5500/tools/band-editor.html. It draws every floor at once over the CGI. Only the corners (top and bottom of each edge line) move freely: drag them to set the perspective (they snap to corners on other faces; hold Alt to stop; Shift locks to the original axis). Floor lines are plum diamonds that slide up and down the edges, moving on every edge of the face together. "Even out floors" spaces them evenly. Add or remove edges to follow corners and returns. Ctrl/Alt + wheel or +/− zooms, Space-drag pans. Edits autosave in the browser. Download `floor-bands.json`, replace `js/floor-bands.json`, then release as below.
 
 ## Releasing
 
