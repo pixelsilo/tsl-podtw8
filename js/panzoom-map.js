@@ -262,9 +262,12 @@
     // Match the panel to the plan image's own background, so there's no visible edge. Only when
     // all four corners of the image are the same colour (a padded plan, not a full-bleed picture).
     const bg = (getComputedStyle(content).backgroundImage.match(/url\(["']?(.+?)["']?\)/) || [])[1];
-    if (bg) {
+    // The CSS background is fetched without CORS; ask for our own copy (a separate cache entry) so
+    // the canvas can read it, and try once more if that fails.
+    const sample = (tries) => {
       const img = new Image();
       img.crossOrigin = "anonymous";
+      img.onerror = () => { if (tries > 0) setTimeout(() => sample(tries - 1), 800); };
       img.onload = () => {
         try {
           const c = document.createElement("canvas"), w = img.naturalWidth, h = img.naturalHeight;
@@ -276,8 +279,9 @@
           if (same) view.style.backgroundColor = `rgb(${px[0][0]},${px[0][1]},${px[0][2]})`;
         } catch (e) { /* image not readable cross-origin: keep the panel colour */ }
       };
-      img.src = bg;
-    }
+      img.src = bg + (bg.includes("?") ? "&" : "?") + "pz-bg=" + (2 - tries);
+    };
+    if (bg) sample(1);
 
     const api = {
       getTransform: () => ({ x: tx, y: ty, scale: s }),
