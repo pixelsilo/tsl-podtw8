@@ -46,7 +46,7 @@ From the NHG brochure: plum `#511B49`, coral `#E17A61`, sky `#A7CDDF`, lilac `#C
 
 ## Refining the floor bands
 
-Serve this folder on port 5500 (`python -m http.server 5500` from the repo root) and open http://localhost:5500/tools/band-editor.html. It draws every floor at once over the CGI. Drag points (they snap to points on other faces; hold Alt to stop), Shift-drag to move a whole floor line, and add or remove columns to follow corners. Edits autosave in the browser. Download `floor-bands.json`, replace `js/floor-bands.json`, then release as below.
+Serve this folder on port 5500 (`python -m http.server 5500` from the repo root) and open http://localhost:5500/tools/band-editor.html. It draws every floor at once over the CGI. Drag points (they snap to points on other faces; hold Alt to stop), Shift-drag to lock to the original axis, Ctrl-drag to move a whole floor line, Ctrl/Alt + wheel or +/− to zoom, Space-drag to pan, and add or remove columns to follow corners. Edits autosave in the browser. Download `floor-bands.json`, replace `js/floor-bands.json`, then release as below.
 
 ## Releasing
 
