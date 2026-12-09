@@ -546,6 +546,7 @@
       requestAnimationFrame(() => requestAnimationFrame(() => {
         if (!touched) rest(false);
         mapEl.classList.remove("fp-loading");
+        document.documentElement.classList.remove("fp-loading");
       })));
   }
 
@@ -563,7 +564,7 @@
     }
     mapEl.classList.add("fp-loading");
     mapEl.style.transition = "opacity 500ms ease, background-color 300ms ease"; // inline: the plan viewer's CSS sets its own transition
-    const show = () => mapEl.classList.remove("fp-loading");
+    const show = () => { mapEl.classList.remove("fp-loading"); document.documentElement.classList.remove("fp-loading"); };
     setTimeout(show, 5000); // never leave it hidden
     fetch(DATA_URL)
       .then((r) => (r.ok ? r.json() : Promise.reject(r.status)))

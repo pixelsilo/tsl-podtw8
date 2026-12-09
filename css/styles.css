@@ -98,3 +98,8 @@
 .text-button.var4 {
   font-size: .65rem;
 }
+
+/* Home page: the map panel stays hidden until the building view has loaded and settled, then
+   floor-picker.js fades it in. The site head adds html.fp-loading on the home page before the
+   first paint, so the old site plan never flashes. */
+html.fp-loading .map { opacity: 0; }
