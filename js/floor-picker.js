@@ -38,9 +38,15 @@
   const CSS = `
   .fp{position:absolute;inset:0;z-index:20;background:var(--white-body,#F7F5EC);overflow:hidden}
   .fp[hidden]{display:none}
-  .fp_stage{position:relative;width:100%;height:100%}
-  .fp_img,.fp_svg{position:absolute;inset:0;width:100%;height:100%}
-  .fp_img{object-fit:cover;object-position:100% 50%}
+  .fp_stage{position:relative;width:100%;height:100%;overflow:hidden;touch-action:none;cursor:grab}
+  .fp_stage.is-dragging{cursor:grabbing}
+  .fp_layer{position:absolute;left:0;top:0;transform-origin:0 0;will-change:transform}
+  .fp_img,.fp_svg{position:absolute;inset:0;width:100%;height:100%;display:block}
+  .fp_img{user-select:none;-webkit-user-drag:none;pointer-events:none}
+  .fp_zoom{position:absolute;right:1rem;bottom:1rem;display:flex;flex-direction:column;gap:.4rem;z-index:2}
+  .fp_zoom button{width:2.6rem;height:2.6rem;border:0;cursor:pointer;background:#fff;color:var(--brand-main,#511B49);font-family:Figtree,sans-serif;font-size:1.35rem;line-height:1;border-radius:var(--rounding,.5rem);box-shadow:0 2px 10px rgba(81,27,73,.18);display:flex;align-items:center;justify-content:center}
+  .fp_zoom button:hover{background:var(--brand-main,#511B49);color:#fff}
+  .fp_zoom button.fp_fit{font-size:.8rem;font-weight:500}
   .fp_band{fill:var(--brand-contrast,#E17A61);fill-opacity:0;stroke:#fff;stroke-opacity:0;stroke-width:2;stroke-linejoin:round;cursor:pointer;transition:fill-opacity 300ms cubic-bezier(.23,1,.32,1)}
   .fp_svg a:hover .fp_band,.fp_svg a:focus-visible .fp_band,.fp_svg a.is-active .fp_band{fill-opacity:.6;stroke-opacity:.9}
   .fp_svg a:focus{outline:none}
@@ -72,14 +78,15 @@
 
     const wrap = document.createElement("div");
     wrap.className = "fp";
-    wrap.innerHTML = `<div class="fp_stage"><img class="fp_img" alt="Pod TW8, choose a floor" src="${src}"></div>`;
+    // The image and the floor bands share one layer that pans and zooms as a unit.
+    wrap.innerHTML = `<div class="fp_stage"><div class="fp_layer" style="width:${W}px;height:${H}px"><img class="fp_img" alt="Pod TW8, choose a floor" src="${src}"></div></div>`;
     const stage = wrap.firstElementChild;
+    const layer = stage.firstElementChild;
 
     const svg = document.createElementNS(NS, "svg");
     svg.setAttribute("class", "fp_svg");
     svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
-    // Matches the image's object-fit: cover anchored right, so the tall block (right side) is never cropped.
-    svg.setAttribute("preserveAspectRatio", "xMaxYMid slice");
+    svg.setAttribute("preserveAspectRatio", "none");
     svg.setAttribute("role", "list");
     svg.setAttribute("aria-label", "Floors");
 
@@ -132,8 +139,105 @@
       svg.appendChild(a);
     });
 
-    stage.appendChild(svg);
+    layer.appendChild(svg);
     stage.appendChild(tag);
+
+    // ---- Pan and zoom ----
+    // Opens fitted so the whole image shows. Wheel, pinch or the buttons zoom; drag pans.
+    // A drag never counts as a click on a floor.
+    let s = 1, tx = 0, ty = 0, fitS = 1, touched = false, dragged = false;
+    const MAX = 6; // times the fitted size
+    const box = () => stage.getBoundingClientRect();
+    const apply = () => { layer.style.transform = `translate(${tx}px,${ty}px) scale(${s})`; };
+    const clamp = () => {
+      const r = box(), w = W * s, h = H * s;
+      tx = w <= r.width ? (r.width - w) / 2 : Math.min(0, Math.max(r.width - w, tx));
+      ty = h <= r.height ? (r.height - h) / 2 : Math.min(0, Math.max(r.height - h, ty));
+    };
+    const fit = () => {
+      const r = box();
+      if (!r.width || !r.height) return;
+      fitS = Math.min(r.width / W, r.height / H);
+      s = fitS; clamp(); apply();
+    };
+    const zoomAt = (factor, cx, cy) => {
+      const r = box();
+      if (cx == null) { cx = r.width / 2; cy = r.height / 2; }
+      const ns = Math.min(fitS * MAX, Math.max(fitS, s * factor)), k = ns / s;
+      tx = cx - (cx - tx) * k; ty = cy - (cy - ty) * k; s = ns;
+      touched = true; clamp(); apply(); hideTag();
+    };
+
+    stage.addEventListener("wheel", (e) => {
+      e.preventDefault();
+      const r = box();
+      zoomAt(Math.pow(1.0015, -e.deltaY), e.clientX - r.left, e.clientY - r.top);
+    }, { passive: false });
+
+    stage.addEventListener("dblclick", (e) => {
+      if (e.target.closest(".fp_title,.fp_extra,.fp_zoom")) return;
+      const r = box();
+      zoomAt(1.8, e.clientX - r.left, e.clientY - r.top);
+    });
+
+    const pts = new Map();
+    let startX = 0, startY = 0, startTx = 0, startTy = 0, pinchD = 0, pinchS = 1;
+    const onMove = (e) => {
+      if (!pts.has(e.pointerId)) return;
+      pts.set(e.pointerId, [e.clientX, e.clientY]);
+      const r = box();
+      if (pts.size === 1) {
+        const dx = e.clientX - startX, dy = e.clientY - startY;
+        if (!dragged && Math.hypot(dx, dy) > 6) { dragged = true; stage.classList.add("is-dragging"); hideTag(); }
+        if (dragged) { tx = startTx + dx; ty = startTy + dy; touched = true; clamp(); apply(); }
+      } else if (pts.size === 2) {
+        const [a, b] = [...pts.values()];
+        const d = Math.hypot(a[0] - b[0], a[1] - b[1]);
+        const cx = (a[0] + b[0]) / 2 - r.left, cy = (a[1] + b[1]) / 2 - r.top;
+        dragged = true;
+        zoomAt((pinchS * d / pinchD) / s, cx, cy);
+      }
+    };
+    const onUp = (e) => {
+      pts.delete(e.pointerId);
+      if (pts.size === 1) { const [p] = [...pts.values()]; startX = p[0]; startY = p[1]; startTx = tx; startTy = ty; }
+      if (!pts.size) {
+        stage.classList.remove("is-dragging");
+        window.removeEventListener("pointermove", onMove);
+        window.removeEventListener("pointerup", onUp);
+        window.removeEventListener("pointercancel", onUp);
+        setTimeout(() => { dragged = false; }, 0); // after the click that ends a drag
+      }
+    };
+    stage.addEventListener("pointerdown", (e) => {
+      if (e.button > 0 || e.target.closest(".fp_title,.fp_extra,.fp_zoom")) return;
+      if (!pts.size) {
+        dragged = false;
+        window.addEventListener("pointermove", onMove);
+        window.addEventListener("pointerup", onUp);
+        window.addEventListener("pointercancel", onUp);
+      }
+      pts.set(e.pointerId, [e.clientX, e.clientY]);
+      startX = e.clientX; startY = e.clientY; startTx = tx; startTy = ty;
+      if (pts.size === 2) {
+        const [a, b] = [...pts.values()];
+        pinchD = Math.hypot(a[0] - b[0], a[1] - b[1]) || 1; pinchS = s;
+      }
+    });
+    // Swallow the click that ends a drag so panning across a floor doesn't open it.
+    svg.addEventListener("click", (e) => { if (dragged) { e.preventDefault(); e.stopPropagation(); } }, true);
+
+    const zoom = document.createElement("div");
+    zoom.className = "fp_zoom";
+    zoom.innerHTML = `<button type="button" aria-label="Zoom in">+</button><button type="button" aria-label="Zoom out">−</button><button type="button" class="fp_fit" aria-label="Show the whole building">Fit</button>`;
+    const [zin, zout, zfit] = zoom.querySelectorAll("button");
+    zin.addEventListener("click", () => zoomAt(1.4));
+    zout.addEventListener("click", () => zoomAt(1 / 1.4));
+    zfit.addEventListener("click", () => { touched = false; fit(); });
+    stage.appendChild(zoom);
+
+    // Refit when the panel changes size (window resize, panel opened on mobile) until the visitor has zoomed or panned.
+    new ResizeObserver(() => { if (!touched) fit(); else { clamp(); apply(); } }).observe(stage);
 
     const title = document.createElement("div");
     title.className = "fp_title";
